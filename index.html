@@ -1,0 +1,2071 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RECALL — Upload your notes. Let the learning begin.</title>
+<meta name="claude:search" content="RECALL is a browser-based study app that turns uploaded PDF, Word, PowerPoint and text notes into flashcards using rule-based text processing, with no AI or accounts. Students review and edit generated cards, study with 3D flip cards, take auto-generated quizzes, track progress charts and use a Pomodoro focus room. Soft lavender, cream and pastel design, like a modern flashcard and revision platform.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#FFFDF7,#17151E);--card:light-dark(#FFFFFF,#221F2C);--ink:light-dark(#302C3B,#F1EEF8);--muted:light-dark(#85818D,#A9A4B5);
+--lav:#B9A7E8;--pur:light-dark(#7561A8,#B9A7E8);--purS:#7561A8;--lilac:light-dark(#EDE7FA,#2C2640);--peach:light-dark(#F8D9C9,#4A342C);--mint:light-dark(#D8EEE2,#21392E);--yellow:light-dark(#F8EDC5,#3F3820);
+--line:light-dark(#ECE6F6,#332E42);--shadow:light-dark(0 1px 2px rgba(48,44,59,.05),0 1px 2px rgba(0,0,0,.3)),light-dark(0 8px 28px rgba(117,97,168,.10),0 8px 28px rgba(0,0,0,.35));
+--peachInk:light-dark(#9A4E2E,#F6C3AA);--mintInk:light-dark(#2F7350,#A9DDBF);--yelInk:light-dark(#86691A,#EBD891);--r:20px;--hf:'Plus Jakarta Sans','DM Sans',system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:var(--hf);line-height:1.12;margin:0;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--pur)}
+:focus-visible{outline:3px solid var(--lav);outline-offset:2px;border-radius:10px}
+button svg{width:18px;height:18px;flex:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+/* ---------- shell ---------- */
+.app{display:grid;grid-template-columns:256px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;padding:22px 16px;display:flex;flex-direction:column;gap:6px;border-right:1px solid var(--line);background:color-mix(in srgb,var(--card) 70%,var(--bg))}
+.logo{display:flex;align-items:center;gap:10px;padding:4px 10px 18px;text-decoration:none;color:var(--ink)}
+.logo b{font:800 22px/1 var(--hf);letter-spacing:.06em}
+.logo small{display:block;font-size:12px;color:var(--muted);letter-spacing:0;margin-top:3px}
+.nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;color:var(--ink);text-decoration:none;font-weight:500;min-height:44px;transition:background .2s,color .2s}
+.nav a svg{width:20px;height:20px;color:var(--muted);transition:color .2s}
+.nav a:hover{background:var(--lilac)}
+.nav a[aria-current=page]{background:var(--lilac);color:var(--pur);font-weight:600}
+.nav a[aria-current=page] svg{color:var(--pur)}
+.side .upl{margin:10px 0 14px}
+.side .foot{margin-top:auto;font-size:12.5px;color:var(--muted);padding:12px;border-radius:14px;background:var(--mint);display:flex;gap:8px;align-items:flex-start}
+.side .foot svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--mintInk)}
+.top{display:none}
+.scrim{display:none}
+.bnav{display:none}
+main{padding:28px clamp(16px,3vw,40px) 60px;max-width:1280px;width:100%;margin:0 auto}
+.view{animation:vin .35s ease both}
+@keyframes vin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(max-width:900px){
+ .app{grid-template-columns:minmax(0,1fr)}
+ .side{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);z-index:60;transform:translateX(-105%);transition:transform .3s ease;box-shadow:var(--shadow)}
+ .side.open{transform:none}
+ .scrim{position:fixed;inset:0;background:rgba(30,26,40,.35);z-index:55}.scrim.on{display:block}
+ .top{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:40;padding:10px 16px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+ .top .logo{padding:0}
+ main{padding:20px 16px 110px}
+ .bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;z-index:40;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+ .bnav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;color:var(--muted);text-decoration:none;padding:6px 0;min-height:48px;border-radius:12px}
+ .bnav a svg{width:22px;height:22px}
+ .bnav a[aria-current=page]{color:var(--pur);font-weight:600}
+ .bnav a.mid span.ic{background:var(--purS);color:#fff;border-radius:14px;padding:6px 12px;margin-top:-2px}
+}
+/* ---------- primitives ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:14px;border:1px solid transparent;background:var(--purS);color:#fff;font-weight:600;cursor:pointer;text-decoration:none;transition:transform .15s,box-shadow .2s,background .2s;white-space:nowrap}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(117,97,168,.28)}
+.btn:active{transform:none}
+.btn svg{width:18px;height:18px}
+.btn.soft{background:var(--lilac);color:var(--pur)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+.btn.ghost:hover{background:var(--lilac);box-shadow:none}
+.btn.danger{background:var(--peach);color:var(--peachInk)}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px;border-radius:12px}
+.btn.icon{padding:0;width:44px}
+.btn.sm.icon{width:36px}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.pad{padding:22px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+.grid{display:grid;gap:16px}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+.eyebrow{font-size:14px;color:var(--pur);font-weight:600;margin-bottom:6px}
+.ph{margin-bottom:22px}
+.ph h1{font-size:clamp(28px,3.6vw,40px)}
+.ph p{margin:8px 0 0;color:var(--muted);max-width:640px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:var(--lilac);color:var(--pur);font-size:13.5px;font-weight:600;border:1px solid transparent;cursor:pointer;min-height:34px}
+.chip[aria-pressed=true]{background:var(--purS);color:#fff}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:600}
+.t-definition{background:var(--lilac);color:var(--pur)}.t-concept{background:var(--mint);color:var(--mintInk)}.t-cloze{background:var(--yellow);color:var(--yelInk)}.t-list{background:var(--peach);color:var(--peachInk)}.t-custom{background:var(--line);color:var(--ink)}
+.s-known{background:var(--mint);color:var(--mintInk)}.s-almost{background:var(--yellow);color:var(--yelInk)}.s-revise{background:var(--peach);color:var(--peachInk)}.s-new{background:var(--line);color:var(--muted)}
+label.f{display:grid;gap:6px;font-size:14px;font-weight:600}
+input[type=text],input[type=search],input[type=number],select,textarea{width:100%;min-height:44px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:16px;font-weight:400;transition:border .2s,box-shadow .2s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--lav);box-shadow:0 0 0 4px color-mix(in srgb,var(--lav) 30%,transparent)}
+textarea{resize:vertical;line-height:1.5}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:14px;background:var(--lilac)}
+.seg button{border:0;background:transparent;padding:8px 14px;border-radius:10px;font-weight:600;font-size:14px;color:var(--pur);cursor:pointer;min-height:38px}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(48,44,59,.12)}
+.bar{height:8px;border-radius:99px;background:var(--lilac);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--lav),var(--purS));width:0;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.switch input{appearance:none;width:46px;height:28px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;flex:none;transition:background .2s}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s}
+.switch input:checked{background:var(--purS)}.switch input:checked::after{transform:translateX(18px)}
+.empty{text-align:center;padding:40px 20px}
+.empty svg.ill{width:150px;height:auto;margin-bottom:14px}
+.empty h3{font-size:22px;margin-bottom:8px}
+.empty p{color:var(--muted);max-width:460px;margin:0 auto 18px}
+.notice{display:flex;gap:12px;padding:14px 16px;border-radius:16px;background:var(--yellow);color:var(--ink);font-size:14.5px}
+.notice svg{flex:none;width:20px;height:20px;color:var(--yelInk);margin-top:1px}
+.notice.info{background:var(--lilac)}.notice.info svg{color:var(--pur)}
+.notice.err{background:var(--peach)}.notice.err svg{color:var(--peachInk)}
+.notice.ok{background:var(--mint)}.notice.ok svg{color:var(--mintInk)}
+/* toasts + modal */
+#toasts{position:fixed;right:20px;bottom:20px;z-index:100;display:grid;gap:10px;max-width:min(380px,calc(100vw - 40px))}
+.toast{display:flex;gap:10px;align-items:center;padding:12px 16px;border-radius:14px;background:var(--ink);color:var(--bg);box-shadow:var(--shadow);font-size:14.5px;animation:tin .3s ease both}
+.toast svg{width:18px;height:18px;flex:none}
+@keyframes tin{from{opacity:0;transform:translateY(10px) scale(.98)}}
+@media(max-width:900px){#toasts{bottom:88px;right:12px;left:12px;max-width:none}}
+#modal{position:fixed;inset:0;z-index:90;display:none;place-items:center;padding:16px;background:rgba(30,26,40,.4);backdrop-filter:blur(3px)}
+#modal.on{display:grid}
+#modal .box{width:min(480px,100%);max-height:90vh;overflow:auto;animation:vin .25s ease both}
+#modal h3{font-size:21px;margin-bottom:8px}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:95}
+</style>
+<div class="app">
+<aside class="side" id="side" aria-label="Main navigation">
+  <a class="logo" href="#home" aria-label="RECALL home"><span id="logoMark"></span><span><b>RECALL</b><small>Upload your notes. Let the learning begin.</small></span></a>
+  <a class="btn upl" href="#upload" data-ic="upload">Upload Notes</a>
+  <nav class="nav" id="nav"></nav>
+  <div class="foot"><span data-ic="lock"></span><span>Your documents are processed in this browser. Nothing is sent to an AI service or server.</span></div>
+</aside>
+<div class="scrim" id="scrim"></div>
+<div>
+  <header class="top"><a class="logo" href="#home"><span id="logoMark2"></span><b>RECALL</b></a><button class="btn ghost icon" id="menuBtn" aria-label="Open menu" data-ic="menu"></button></header>
+  <main id="main" tabindex="-1"><p class="muted">Loading your study space…</p></main>
+</div>
+<nav class="bnav" id="bnav" aria-label="Quick navigation"></nav>
+</div>
+<div id="modal" role="dialog" aria-modal="true"><div class="box card pad" id="modalBox"></div></div>
+<div id="toasts" aria-live="polite"></div>
+<canvas id="confetti"></canvas>
+
+<style>
+/* ---------- home ---------- */
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center;padding:clamp(24px,4vw,44px);border-radius:28px;background:linear-gradient(135deg,var(--lilac),color-mix(in srgb,var(--peach) 55%,var(--lilac)));overflow:hidden;position:relative}
+.hero h1{font-size:clamp(30px,4.2vw,50px);line-height:1.05}
+.hero p{font-size:17px;margin:16px 0 24px;max-width:520px;color:color-mix(in srgb,var(--ink) 80%,transparent)}
+.hero svg.ill{width:100%;height:auto;max-height:340px}
+.float{animation:fl 6s ease-in-out infinite}.float.d2{animation-delay:-2s}.float.d3{animation-delay:-4s}
+@keyframes fl{50%{transform:translateY(-8px)}}
+.flowdash{stroke-dasharray:6 8;animation:dash 1.6s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-28}}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.hero svg.ill{max-height:220px}}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:14px}
+.tile{padding:18px;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);transition:transform .2s}
+.tile:hover{transform:translateY(-2px)}
+.tile .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;margin-bottom:12px}
+.tile .ic svg{width:20px;height:20px}
+.tile b{display:block;font:800 30px/1 var(--hf)}
+.tile span{font-size:14px;color:var(--muted)}
+.sec{margin-top:30px}
+.sec>h2{font-size:22px;margin-bottom:14px}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:16px}
+.acts h3{font-size:16px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.acts h3 svg{width:18px;height:18px;color:var(--pur)}
+.li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14.5px}
+.li:first-of-type{border-top:0}
+.li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li .muted{flex:none;font-size:13px}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:14px;text-align:left;margin-top:20px}
+.how div{padding:16px;border-radius:16px;background:var(--bg);border:1px solid var(--line)}
+.how b{display:block;font-family:var(--hf);margin:6px 0 4px}
+.how .n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:10px;background:var(--lilac);color:var(--pur);font-weight:800}
+/* ---------- upload ---------- */
+.drop{border:2px dashed var(--lav);border-radius:24px;padding:clamp(28px,5vw,56px) 20px;text-align:center;background:color-mix(in srgb,var(--lilac) 50%,var(--card));cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+.drop:hover,.drop.drag{background:var(--lilac);border-color:var(--purS)}
+.drop.drag{transform:scale(1.01)}
+.drop .big{width:72px;height:72px;border-radius:22px;background:var(--card);display:grid;place-items:center;margin:0 auto 14px;box-shadow:var(--shadow);color:var(--pur)}
+.drop .big svg{width:34px;height:34px}
+.drop h2{font-size:24px}
+.drop p{margin:8px 0 0;color:var(--muted)}
+.fmts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.fmts span{padding:4px 12px;border-radius:99px;background:var(--card);font-size:13px;font-weight:600;border:1px solid var(--line)}
+.files{display:grid;gap:10px;margin-top:18px}
+.file{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 16px}
+.file .fi{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:11px;font-weight:800;letter-spacing:.04em}
+.fi.pdf{background:var(--peach);color:var(--peachInk)}.fi.docx{background:var(--lilac);color:var(--pur)}.fi.pptx{background:var(--yellow);color:var(--yelInk)}.fi.txt{background:var(--mint);color:var(--mintInk)}
+.file .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file .st{font-size:13.5px;color:var(--muted)}
+.file .st.err{color:var(--peachInk)}.file .st.ok{color:var(--mintInk)}
+.file .bar{margin-top:8px;height:6px}
+.opts{display:grid;gap:18px;margin-top:16px}
+.opts .o{display:grid;gap:8px}
+.opts .o>span{font-weight:600;font-size:14px}
+details.set summary{cursor:pointer;font-weight:600;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+details.set summary::-webkit-details-marker{display:none}
+details.set summary svg{width:18px;height:18px;transition:transform .2s}
+details.set[open] summary svg{transform:rotate(180deg)}
+.stages{display:grid;gap:10px;margin:20px 0}
+.stage{display:grid;grid-template-columns:36px minmax(0,1fr);gap:14px;align-items:center;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--card);transition:background .3s,border-color .3s}
+.stage .dot{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--line);color:var(--muted);font-weight:700}
+.stage .dot svg{width:18px;height:18px}
+.stage.active{border-color:var(--lav);background:var(--lilac)}
+.stage.active .dot{background:var(--purS);color:#fff}
+.stage.active .dot::after{content:"";position:absolute;width:36px;height:36px;border-radius:50%;border:3px solid var(--lav);border-top-color:transparent;animation:spin 1s linear infinite}
+.stage .dot{position:relative}
+.stage.done .dot{background:var(--mint);color:var(--mintInk)}
+.stage.fail .dot{background:var(--peach);color:var(--peachInk)}
+.stage b{font-family:var(--hf)}
+.stage small{display:block;color:var(--muted);font-size:13.5px}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* ---------- review ---------- */
+.rv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:14px}
+.rc{padding:16px;display:grid;gap:10px;transition:opacity .2s,border-color .2s}
+.rc.off{opacity:.55}
+.rc.bad{border-color:#E69A7B}
+.rc .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rc .hd .src{font-size:12.5px;color:var(--muted);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rc textarea{min-height:44px;padding:8px 12px;font-size:15px}
+.rc .lbl{font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:-6px}
+.chk{width:22px;height:22px;accent-color:var(--purS);cursor:pointer;flex:none}
+.sticky{position:sticky;bottom:12px;z-index:30;margin-top:20px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:900px){.sticky{bottom:84px}}
+.form2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:14px}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatches button{width:36px;height:36px;border-radius:12px;border:2px solid transparent;cursor:pointer}
+.swatches button[aria-pressed=true]{border-color:var(--ink)}
+.icons button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.icons button svg{width:20px;height:20px}
+.icons button[aria-pressed=true]{background:var(--lilac);border-color:var(--purS);color:var(--pur)}
+/* ---------- decks ---------- */
+.decks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:18px}
+.deck{overflow:hidden;display:flex;flex-direction:column;transition:transform .2s,box-shadow .2s}
+.deck:hover{transform:translateY(-3px)}
+.deck .band{padding:18px 18px 14px;display:flex;gap:12px;align-items:flex-start}
+.deck .dic{width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.7);display:grid;place-items:center;flex:none;color:#302C3B}
+.deck .dic svg{width:22px;height:22px}
+.deck h3{font-size:18px;color:#302C3B}
+.deck .band .badge{background:rgba(255,255,255,.65);color:#302C3B;margin-top:6px}
+.deck .bd{padding:14px 18px 18px;display:grid;gap:12px;flex:1}
+.deck .desc{font-size:14.5px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.9em}
+.deck .meta{display:flex;justify-content:space-between;font-size:13.5px;color:var(--muted)}
+.deck .meta b{color:var(--ink)}
+.deck .acts2{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.deck .acts2 .btn{flex:1}
+.deck .tools{display:flex;gap:6px;justify-content:flex-end;border-top:1px solid var(--line);padding:8px 12px}
+.toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.toolbar .search{flex:1 1 240px;position:relative}
+.toolbar .search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted)}
+.toolbar .search input{padding-left:42px}
+.cats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+/* deck page */
+.dhead{border-radius:24px;padding:24px;display:flex;gap:18px;align-items:center;flex-wrap:wrap;color:#302C3B}
+.dhead .dic{width:64px;height:64px;border-radius:18px;background:rgba(255,255,255,.7);display:grid;place-items:center}
+.dhead .dic svg{width:30px;height:30px}
+.dhead h1{font-size:clamp(26px,3.4vw,36px)}
+.dhead p{margin:6px 0 0;opacity:.8}
+.clist{display:grid;gap:10px}
+.crow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:16px;padding:14px 16px;align-items:start}
+.crow .q{font-weight:600}
+.crow .a{white-space:pre-line;color:color-mix(in srgb,var(--ink) 85%,transparent)}
+.crow .x{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.crow .src{font-size:12.5px;color:var(--muted);margin-top:4px}
+@media(max-width:700px){.crow{grid-template-columns:minmax(0,1fr)}.crow .x{justify-content:flex-start}}
+/* ---------- study ---------- */
+.studywrap{max-width:760px;margin:0 auto}
+.scene{perspective:1600px;margin:18px 0}
+.fc{position:relative;width:100%;min-height:clamp(260px,42vh,380px);transition:transform .6s cubic-bezier(.3,.7,.2,1);transform-style:preserve-3d;cursor:pointer}
+.fc.flipped{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:26px;padding:clamp(22px,4vw,40px);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;box-shadow:var(--shadow);border:1px solid var(--line);overflow:auto}
+.face.front{background:var(--card)}
+.face.back{background:linear-gradient(160deg,var(--lilac),var(--card));transform:rotateY(180deg)}
+.face .lab{position:absolute;top:18px;left:22px;font-size:13px;font-weight:600;color:var(--pur)}
+.face .src{position:absolute;bottom:16px;left:22px;right:22px;font-size:12.5px;color:var(--muted)}
+.face .txt{font:600 clamp(19px,2.6vw,26px)/1.35 var(--hf);white-space:pre-line;max-width:600px}
+.face.back .txt{font-weight:500;font-size:clamp(17px,2.2vw,22px)}
+.face.back .txt.list{text-align:left}
+.fc.r-known .face.back{background:linear-gradient(160deg,var(--mint),var(--card))}
+.fc.r-almost .face.back{background:linear-gradient(160deg,var(--yellow),var(--card))}
+.fc.r-revise .face.back{background:linear-gradient(160deg,var(--peach),var(--card))}
+.rate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.rate button{min-height:56px;border-radius:16px;border:2px solid transparent;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s,border-color .2s}
+.rate button:hover{transform:translateY(-2px)}
+.rate button kbd{font:600 11px Inter;opacity:.6;border:1px solid currentColor;border-radius:6px;padding:1px 5px}
+.rate button svg{width:20px;height:20px}
+.rate .k{background:var(--mint);color:var(--mintInk)}.rate .m{background:var(--yellow);color:var(--yelInk)}.rate .r{background:var(--peach);color:var(--peachInk)}
+.rate button[aria-pressed=true]{border-color:currentColor}
+.ctrl{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:16px}
+.hint{text-align:center;color:var(--muted);font-size:14px;min-height:56px;display:grid;place-items:center}
+.sumgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:12px;margin:20px 0}
+.sumgrid div{padding:16px;border-radius:16px;background:var(--bg);border:1px solid var(--line);text-align:center}
+.sumgrid b{display:block;font:800 30px/1.1 var(--hf)}
+.sumgrid span{font-size:13.5px;color:var(--muted)}
+.pickgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:12px}
+.pick{display:flex;gap:12px;align-items:center;padding:14px;border-radius:18px;border:1px solid var(--line);background:var(--card);cursor:pointer;text-align:left;transition:transform .2s,border-color .2s;min-height:72px}
+.pick:hover{transform:translateY(-2px);border-color:var(--lav)}
+.pick .dic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;flex:none;color:#302C3B}
+.pick .dic svg{width:20px;height:20px}
+.pick b{display:block;font-family:var(--hf)}
+.pick small{color:var(--muted)}
+/* ---------- quiz ---------- */
+.qwrap{max-width:760px;margin:0 auto}
+.qcard{padding:clamp(20px,4vw,34px)}
+.qcard .qq{font:700 clamp(19px,2.4vw,24px)/1.35 var(--hf);margin:10px 0 18px;white-space:pre-line}
+.qopts{display:grid;gap:10px}
+.qopt{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:14px 16px;border-radius:16px;border:2px solid var(--line);background:var(--card);cursor:pointer;font-size:15.5px;white-space:pre-line;transition:border-color .2s,background .2s,transform .15s;min-height:52px}
+.qopt:hover:not([disabled]){border-color:var(--lav);transform:translateX(3px)}
+.qopt .let{flex:none;width:28px;height:28px;border-radius:9px;background:var(--lilac);color:var(--pur);display:grid;place-items:center;font-weight:700;font-size:13px}
+.qopt.right{border-color:#7DC39E;background:var(--mint)}
+.qopt.wrong{border-color:#E69A7B;background:var(--peach)}
+.qopt[disabled]{cursor:default}
+.fb{margin-top:16px;padding:14px 16px;border-radius:16px;font-size:15px;white-space:pre-line}
+.fb.ok{background:var(--mint)}.fb.no{background:var(--peach)}
+.fb b{display:block;margin-bottom:4px}
+.qtop{display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:14px;color:var(--muted);flex-wrap:wrap}
+.ring{position:relative;width:160px;height:160px;margin:0 auto}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font:800 36px var(--hf)}
+.ring circle{transition:stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)}
+/* ---------- progress ---------- */
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:16px;margin-top:16px}
+.charts .card h3{font-size:17px}
+.charts .card p.sub{margin:4px 0 14px;font-size:14px;color:var(--muted)}
+.hbar{display:grid;grid-template-columns:minmax(80px,140px) minmax(0,1fr) 72px;gap:12px;align-items:center;font-size:14px;margin:10px 0}
+.hbar .bar{height:12px}
+.hbar span:last-child{text-align:right;color:var(--muted)}
+.vbars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;align-items:end;height:200px;padding-top:20px}
+.vbars .c{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;position:relative}
+.vbars .c i{width:100%;max-width:44px;border-radius:10px 10px 4px 4px;background:linear-gradient(180deg,var(--lav),var(--purS));min-height:3px;transition:height .8s cubic-bezier(.2,.8,.2,1)}
+.vbars .c i.z{background:var(--line)}
+.vbars .c b{font-size:12.5px}
+.vbars .c span{font-size:12px;color:var(--muted)}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 10px;border-radius:10px;z-index:99;opacity:0;transition:opacity .15s;max-width:240px}
+.donut{display:grid;grid-template-columns:180px minmax(0,1fr);gap:20px;align-items:center}
+@media(max-width:480px){.donut{grid-template-columns:minmax(0,1fr);justify-items:center}}
+.donut svg{width:180px;height:180px}
+.leg{display:grid;gap:8px;width:100%}
+.leg div{display:flex;align-items:center;gap:10px;font-size:14.5px}
+.leg i{width:14px;height:14px;border-radius:5px;flex:none}
+.leg b{margin-left:auto}
+/* ---------- focus ---------- */
+.focus{position:relative;overflow:hidden;border-radius:30px;padding:clamp(24px,5vw,48px);background:var(--card);border:1px solid var(--line);text-align:center}
+.blob{position:absolute;border-radius:50%;filter:blur(40px);opacity:.55;animation:drift 18s ease-in-out infinite}
+.blob.a{width:340px;height:340px;background:var(--lilac);top:-100px;left:-80px}
+.blob.b{width:300px;height:300px;background:var(--mint);bottom:-120px;right:-60px;animation-delay:-6s}
+.blob.c{width:220px;height:220px;background:var(--peach);top:40%;left:60%;animation-delay:-12s}
+@keyframes drift{50%{transform:translate(30px,20px) scale(1.08)}}
+.focus>*{position:relative}
+.tring{width:min(300px,70vw);aspect-ratio:1;margin:22px auto;position:relative}
+.tring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.tring .t{position:absolute;inset:0;display:grid;place-items:center;align-content:center}
+.tring .t b{font:800 clamp(48px,9vw,68px)/1 var(--hf);font-variant-numeric:tabular-nums}
+.tring .t span{color:var(--muted);font-size:14px;margin-top:6px}
+.motiv{min-height:28px;font-family:var(--hf);font-weight:600;color:var(--pur);transition:opacity .4s}
+.goal{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.goal i{width:18px;height:18px;border-radius:6px;background:var(--line)}
+.goal i.on{background:var(--purS)}
+/* settings */
+.setgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:16px}
+.setgrid h2{font-size:19px;margin-bottom:6px;display:flex;gap:10px;align-items:center}
+.setgrid h2 svg{width:20px;height:20px;color:var(--pur)}
+.setgrid p{margin:6px 0 12px;font-size:14.5px;color:var(--muted)}
+.priv li{margin:6px 0;font-size:14.5px}
+</style>
+
+<script>
+/* ===== Plain-text structure parser (also used as a fallback for other formats) ===== */
+const TextParse = (() => {
+  const BUL = /^\s*([•▪●◦‣\-–*·○■□➢➤►✓✔])\s+/;
+  const NUM = /^\s*(\d{1,2}|[a-z]|[ivx]{1,4})[.)]\s+/i;
+  function isHeadingLine(line, next, prevBlank) {
+    const t = line.trim();
+    if (/^#{1,6}\s+/.test(t)) return true;
+    if (t.length < 3 || t.length > 90) return false;
+    if (BUL.test(t) || NUM.test(t) && !/^\d+(\.\d+)+\s/.test(t)) return false;
+    if (/[.,;!?]$/.test(t) && !/:$/.test(t)) return false;
+    const words = t.split(/\s+/);
+    if (words.length > 12) return false;
+    const letters = t.replace(/[^A-Za-z]/g, '');
+    if (letters.length >= 4 && letters === letters.toUpperCase()) return true;          // ALL CAPS
+    if (/^\d+(\.\d+)*\.?\s+[A-Z]/.test(t)) return true;                                   // 1.2 Numbered heading
+    if (/:$/.test(t) && words.length <= 8 && !(next && (BUL.test(next) || NUM.test(next)))) return true;
+    const nextIsList = next && (BUL.test(next.trim() ) || NUM.test(next.trim()));
+    const nextBlankOrBody = !next || !next.trim() || next.trim().length > t.length || nextIsList;
+    const caps = words.filter(w => /^[A-Z]/.test(w)).length / words.length;
+    return prevBlank && nextBlankOrBody && words.length <= 10 && (caps >= 0.5 || words.length <= 6) && /^[A-Z0-9]/.test(t);
+  }
+  function textToBlocks(text, file, unitLabel) {
+    const lines = text.replace(/\r\n?/g, '\n').replace(/\t/g, '  ').split('\n');
+    const blocks = []; let para = [], heading = '', paraN = 0;
+    const srcOf = () => unitLabel || (heading ? 'Section: ' + heading.slice(0, 60) : 'Paragraph ' + (paraN + 1));
+    const flush = () => { if (para.length) { blocks.push({ kind: 'para', text: para.join(' '), src: srcOf(), file }); paraN++; para = []; } };
+    for (let i = 0; i < lines.length; i++) {
+      const raw = lines[i], t = raw.trim();
+      if (!t) { flush(); continue; }
+      if (/^(page|slide)?\s*\d+(\s*(of|\/)\s*\d+)?$/i.test(t)) { flush(); continue; }
+      const prevBlank = i === 0 || !lines[i - 1].trim();
+      const next = lines[i + 1];
+      const indent = (raw.match(/^\s*/)[0].length / 2) | 0;
+      if (/^#{1,6}\s+/.test(t)) { flush(); const lv = t.match(/^#+/)[0].length; heading = t.replace(/^#+\s+/, ''); blocks.push({ kind: 'heading', level: lv, text: heading, src: unitLabel || 'Section: ' + heading.slice(0, 60), file }); continue; }
+      if (BUL.test(t)) { flush(); blocks.push({ kind: 'bullet', level: indent, text: t.replace(BUL, ''), src: srcOf(), file }); continue; }
+      if (NUM.test(t) && !/^\d+(\.\d+)+\s/.test(t) && !(prevBlank && isHeadingLine(t, next, prevBlank) && /^\d+\.\s+[A-Z][^.]*$/.test(t) && t.split(/\s+/).length <= 6 && next && !NUM.test(next.trim()))) { flush(); blocks.push({ kind: 'number', level: indent, text: t.replace(NUM, ''), src: srcOf(), file }); continue; }
+      if (para.length === 0 && isHeadingLine(t, next, prevBlank)) {
+        heading = t.replace(/:$/, '').replace(/^\d+(\.\d+)*\.?\s+/, '');
+        const lv = /^\d+\.\d+/.test(t) ? 2 : 1;
+        blocks.push({ kind: 'heading', level: lv, text: heading, src: unitLabel || 'Section: ' + heading.slice(0, 60), file }); continue;
+      }
+      // continuation of previous bullet (wrapped line)
+      const last = blocks[blocks.length - 1];
+      if (!para.length && last && (last.kind === 'bullet' || last.kind === 'number') && !prevBlank && /^[a-z(]/.test(t)) { last.text += ' ' + t; continue; }
+      if (para.length && /-$/.test(para[para.length - 1]) && /^[a-z]/.test(t)) para[para.length - 1] = para[para.length - 1].slice(0, -1) + t;
+      else para.push(t);
+    }
+    flush();
+    return blocks;
+  }
+  return { textToBlocks, BUL, NUM };
+})();
+if (typeof module !== 'undefined') module.exports = TextParse;
+
+</script>
+<script>
+/* ===== RECALL rule-based flashcard engine (no AI, no network) ===== */
+const Engine = (() => {
+  const STOP = new Set(("a about above after again against all also am an and any are as at be because been before being below between both but by can could did do does doing down during each either etc few for from further had has have having he her here hers him his how however i if in into is it its itself just let may me might more most must my no nor not now of off on once only or other our ours out over own per same she should so some such than that the their theirs them then there these they this those through thus to too under until up upon us very via was we were what when where which while who whom whose why will with within without would yet you your yours one two three four five six seven eight nine ten first second third use used using called example examples include includes including many much well often usually generally different various new important key main another therefore although though since every whether like make makes made get gets way ways thing things part parts lot also able need needs based given good great high low large small number numbers kind kinds type types time times year years page slide figure table chapter section lecture notes week unit module").split(/\s+/));
+  const PRON = /^(it|this|that|these|those|they|them|he|she|which|there|here|we|you|i|its|their|his|her|such|another|other|both|each|one|some|all|most|many|what|who|how|why|when|where|if|however|but|and|or|so|also|then|thus|hence|therefore)\b/i;
+  const LISTW = 'types|kinds|forms|advantages|disadvantages|benefits|drawbacks|limitations|characteristics|features|stages|phases|steps|functions|components|elements|principles|causes|effects|consequences|factors|objectives|goals|roles|methods|techniques|categories|levels|examples|reasons|sources|strategies|approaches|properties|parts|dimensions|tools|barriers|challenges|risks|uses|applications|pillars|rules|laws|theories|models|skills|qualities|responsibilities|duties|benefits|determinants|stages|processes';
+  const NUMW = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+  const GENERIC_HEAD = /^(introduction|overview|summary|conclusions?|agenda|contents|table of contents|questions\??|q\s*&\s*a|thank you!?|thanks!?|learning (objectives|outcomes)|objectives|outline|recap|review|discussion|activity|exercise|further reading|reading list|key terms|glossary|appendix|notes|lecture \d+|week \d+|chapter \d+|untitled)$/i;
+  const REF_HEAD = /^(references|bibliography|works cited|sources|citations|reference list|further reading)$/i;
+  const BAD_ADJ = /^(an?|the)\s+(very\s+)?(important|essential|necessary|crucial|key|good|useful|major|common|big|great|vital|critical|significant|interesting|difficult|easy|simple|complex|popular|helpful|valuable|effective|powerful|main|best|better|first|second|third|last|next|other|same|different|new|old|example|part|way|lot|bit)\b/i;
+
+  const norm = s => (s || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const wc = s => (s || '').trim().split(/\s+/).filter(Boolean).length;
+  const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+  const clean = s => (s || '').replace(/[​﻿]/g, '').replace(/\s+/g, ' ').trim();
+  const endP = s => { s = clean(s).replace(/[\s,;:–—-]+$/, ''); return /[.!?)"”']$/.test(s) ? s : s + '.'; };
+  const stripEnd = s => clean(s).replace(/[\s.,;:!?–—-]+$/, '');
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const isTitleCase = s => { const w = s.split(/\s+/).filter(x => /^[A-Za-z]/.test(x) && x.length > 3); return w.length > 0 && w.filter(x => /^[A-Z]/.test(x)).length / w.length > 0.6; };
+  let CAPMID = null; // words capitalised mid-sentence in body text (likely proper nouns)
+  const canLower = w => /^[A-Z][a-z'’-]*$/.test(w) && !(CAPMID && CAPMID.has(w)) && !/['’]s$/.test(w);
+  function lowerTerm(t) {
+    t = stripEnd(t).replace(/^["“'‘]+|["”'’]+$/g, '').replace(/^(A|An|The)\s/, m => m.toLowerCase());
+    const ws = t.split(/\s+/);
+    if (ws.length > 1 && isTitleCase(t) && !CAPMID) return t;
+    const i = /^(a|an|the)$/.test(ws[0]) && ws.length > 1 ? 1 : 0;
+    if (canLower(ws[i]) && !(ws.length > 1 && isTitleCase(ws.slice(i).join(' ')) && ws.slice(i + 1).some(w => /^[A-Z]/.test(w) && !canLower(w)))) ws[i] = ws[i].toLowerCase();
+    return ws.join(' ');
+  }
+  function lowerTitle(s) { return s.split(/\s+/).map((w, i) => canLower(w) ? w.toLowerCase() : w).join(' '); }
+  const isPlural = t => { const w = norm(t).split(' ').pop() || ''; return /s$/.test(w) && !/(ss|us|is|ics|sis|ness|ous)$/.test(w); };
+
+  function splitSentences(text) {
+    const t = clean(text);
+    if (!t) return [];
+    const prot = t.replace(/\b(e\.g|i\.e|etc|vs|Dr|Mr|Mrs|Ms|Prof|St|Inc|Ltd|Co|No|Fig|approx|cf|al|U\.S|U\.K)\./gi, m => m.replace(/\./g, '§')).replace(/(\d)\.(\d)/g, '$1§$2').replace(/\b([A-Z])\.(?=\s?[A-Z]\.)/g, '$1§');
+    const parts = prot.match(/[^.!?]+(?:[.!?]+["'”’)\]]*|$)/g) || [prot];
+    const out = [];
+    for (let p of parts) { p = p.replace(/§/g, '.').trim(); if (!p) continue; if (out.length && /^[a-z(]/.test(p)) out[out.length - 1] += ' ' + p; else out.push(p); }
+    return out;
+  }
+
+  function isJunk(s, minWords = 4) {
+    const t = clean(s);
+    if (wc(t) < minWords) return true;
+    if (/https?:\/\/|www\.|@\w+\.\w/.test(t)) return true;
+    if (/^(page|slide)\s*\d+/i.test(t) || /^\d+(\s*(of|\/)\s*\d+)?$/.test(t)) return true;
+    if (/©|copyright|all rights reserved/i.test(t)) return true;
+    if (/^(figure|fig\.|table|source:|retrieved|available at|doi|isbn)\b/i.test(t)) return true;
+    if (/^[A-Z][a-zA-Z'-]+,\s*[A-Z]\.(\s*[A-Z]\.)?.*\(\d{4}[a-z]?\)/.test(t)) return true; // reference entry
+    if (/\(\d{4}\)\.\s*[A-Z].*\.\s*[A-Z][a-z]+:\s*[A-Z]/.test(t)) return true;
+    const letters = (t.match(/[A-Za-z]/g) || []).length;
+    if (letters / t.length < 0.55) return true;
+    if (/\?\s*$/.test(t)) return true;
+    return false;
+  }
+  const badEnd = s => /\b(and|or|the|of|to|a|an|with|for|in|on|by|as|that|which|is|are|from|but)[.,]?$/i.test(stripEnd(s));
+  const incomplete = s => badEnd(s) || /^[a-z]/.test(s.trim());
+
+  function cleanSubject(x) {
+    x = clean(x).replace(/^(in|within|for|according to|in the context of|from the perspective of)\b[^,]{0,50},\s*/i, '')
+      .replace(/^(the\s+)?(term|concept|word|phrase|notion|idea)\s+(of\s+)?/i, '')
+      .replace(/^["“'‘]+|["”'’]+$/g, '').trim();
+    return x;
+  }
+  const okTerm = (t, max = 8) => t && wc(t) <= max && wc(t) >= 1 && !PRON.test(t) && /[A-Za-z]{2}/.test(t) && !/[,;]/.test(t.replace(/\([^)]*\)/g, '')) && !/^\d/.test(t) && !/\b(is|are|was|were)\b/i.test(t);
+  const okAns = (a, min = 3, max = 45) => { const n = wc(a); return n >= min && n <= max && !badEnd(a); };
+
+  /* ---------- definition extraction ---------- */
+  const DEFS = [
+    { re: /^(.{2,90}?)\s+(is|are)\s+(?:commonly |often |usually |broadly |simply |formally |generally )?defined\s+as\s+(.+)$/i, f: m => ({ term: m[1], def: m[3], pl: m[2] }), s: 10 },
+    { re: /^(.{2,90}?)\s+(?:can|may|could)\s+be\s+defined\s+as\s+(.+)$/i, f: m => ({ term: m[1], def: m[2] }), s: 10 },
+    { re: /^(.{2,90}?)\s+(is|are)\s+(?:the\s+)?(process(?:es)?)\s+(of|by which|whereby|through which|in which)\s+(.+)$/i, f: m => ({ term: m[1], def: 'The ' + m[3].toLowerCase() + ' ' + m[4] + ' ' + m[5], pl: m[2] }), s: 10 },
+    { re: /^(.{2,90}?)\s+(refers?)\s+to\s+(.+)$/i, f: m => ({ term: m[1], def: m[3], pl: m[2].toLowerCase() === 'refer' ? 'are' : 'is' }), s: 10 },
+    { re: /^(.{2,90}?)\s+(?:can|may|could)\s+be\s+described\s+as\s+(.+)$/i, f: m => ({ term: m[1], def: m[2] }), s: 9 },
+    { re: /^(.{2,90}?)\s+(is|are)\s+described\s+as\s+(.+)$/i, f: m => ({ term: m[1], def: m[3], pl: m[2] }), s: 8 },
+    { re: /^(.{2,70}?)\s+(means?)\s+(?:that\s+)?(.+)$/i, f: m => ({ term: m[1], def: m[3], pl: m[2].toLowerCase() === 'mean' ? 'are' : 'is' }), s: 9 },
+    { re: /^(.{2,90}?)\s+(is|are)\s+(?:a|an|the)\s+(?:term|word|concept)\s+(?:used\s+)?(?:to\s+describe|for|that describes)\s+(.+)$/i, f: m => ({ term: m[1], def: m[3], pl: m[2] }), s: 9 },
+  ];
+  const KNOWN = /^(.{4,180}?)\s+(is|are)\s+(?:also\s+|commonly\s+|often\s+|sometimes\s+)?(known as|referred to as|called|termed)\s+(.+)$/i;
+  const COPULA = /^(.{2,60}?)\s+(is|are)\s+((?:a|an|the)\s+.+)$/i;
+  const GLOSS = /^([A-Z][\w'’()&/\- ]{1,60}?)\s*(?::|\s[–—-]\s)\s*(.{8,})$/;
+
+  function findDefinition(sentence) {
+    const s = clean(sentence).replace(/\s*\.$/, '');
+    for (const d of DEFS) {
+      const m = s.match(d.re);
+      if (!m) continue;
+      const r = d.f(m); let term = cleanSubject(r.term);
+      if (!okTerm(term)) continue;
+      const def = cap(endP(r.def));
+      if (!okAns(def, 3, 50)) continue;
+      return { term, def, plural: /are/i.test(r.pl || '') || (r.pl === undefined && isPlural(term)), score: d.s, kind: 'explicit' };
+    }
+    let m = s.match(KNOWN);
+    if (m) {
+      const desc = cleanSubject(m[1]), name = stripEnd(m[4]).replace(/^(the\s+)?["“'‘]|["”'’]$/g, '');
+      if (wc(name) <= 6 && wc(desc) >= 3 && !PRON.test(desc) && okAns(desc + '.', 3, 45)) return { term: name, def: cap(endP(desc)), plural: m[2].toLowerCase() === 'are', score: 9, kind: 'known' };
+      if (wc(desc) <= 6 && okTerm(desc) && wc(name) <= 8) return { term: desc, def: cap(endP(name)), plural: m[2].toLowerCase() === 'are', score: 7, kind: 'alias', alias: true, verb: m[3] };
+    }
+    m = s.match(COPULA);
+    if (m) {
+      const term = cleanSubject(m[1]);
+      const rest = m[3];
+      if (okTerm(term, 5) && !BAD_ADJ.test(rest) && /^[A-Z]/.test(m[1].trim()) && wc(rest) >= 5 && wc(rest) <= 40 && !/\b(example|one of)\b/i.test(rest.slice(0, 20)))
+        return { term, def: cap(endP(rest)), plural: m[2].toLowerCase() === 'are', score: 5, kind: 'copula' };
+    }
+    return null;
+  }
+  function findGlossary(text) {
+    const m = clean(text).match(GLOSS);
+    if (!m) return null;
+    const term = stripEnd(m[1]), def = cap(endP(m[2]));
+    if (!okTerm(term, 6) || wc(def) < 3 || wc(def) > 45 || GENERIC_HEAD.test(term) || /^(note|tip|example|e\.g|source|step \d+|warning|answer|question)$/i.test(term)) return null;
+    return { term, def, plural: isPlural(term), score: 8, kind: 'glossary' };
+  }
+
+  /* ---------- relation (important sentence) patterns ---------- */
+  const doDoes = x => isPlural(x) ? 'do' : 'does';
+  const REL = [
+    [/^(.{3,80}?)\s+(?:leads?|led)\s+to\s+(.+)$/i, (x) => `What ${doDoes(x)} ${x} lead to?`, 2],
+    [/^(.{3,80}?)\s+(?:results?|resulted)\s+in\s+(.+)$/i, x => `What ${doDoes(x)} ${x} result in?`, 2],
+    [/^(.{3,80}?)\s+(is|are|was|were)\s+caused\s+by\s+(.+)$/i, (x, v) => `What ${v.toLowerCase()} ${x} caused by?`, 3],
+    [/^(.{3,80}?)\s+(?:consists?|consisted)\s+of\s+(.+)$/i, x => `What ${doDoes(x)} ${x} consist of?`, 2],
+    [/^(.{3,80}?)\s+(?:is|are)\s+(?:composed|made up)\s+of\s+(.+)$/i, x => `What ${isPlural(x) ? 'are' : 'is'} ${x} made up of?`, 2],
+    [/^(.{3,80}?)\s+(?:comprises?)\s+(.+)$/i, x => `What ${doDoes(x)} ${x} comprise?`, 2],
+    [/^(.{3,80}?)\s+(?:depends?)\s+(?:up)?on\s+(.+)$/i, x => `What ${doDoes(x)} ${x} depend on?`, 2],
+    [/^(.{3,80}?)\s+(is|are)\s+responsible\s+for\s+(.+)$/i, (x, v) => `What ${v.toLowerCase()} ${x} responsible for?`, 3],
+    [/^(.{3,80}?)\s+(is|are)\s+used\s+to\s+(.+)$/i, (x, v) => `What ${v.toLowerCase()} ${x} used to do?`, 3],
+    [/^(.{3,80}?)\s+(is|are)\s+used\s+for\s+(.+)$/i, (x, v) => `What ${v.toLowerCase()} ${x} used for?`, 3],
+    [/^(.{3,80}?)\s+(?:aims?|seeks?)\s+to\s+(.+)$/i, x => `What ${doDoes(x)} ${x} aim to do?`, 2],
+    [/^(.{3,80}?)\s+(was|were)\s+(founded|introduced|developed|established|invented|proposed|created|coined|formulated)\s+by\s+(.+)$/i, (x, v, vb) => `Who ${v.toLowerCase()} ${x} ${vb.toLowerCase()} by?`, 4],
+    [/^(.{3,80}?)\s+(?:is|are)\s+influenced\s+by\s+(.+)$/i, x => `What influences ${x}?`, 2],
+    [/^(.{3,80}?)\s+(?:measures?)\s+(.+)$/i, x => `What ${doDoes(x)} ${x} measure?`, 2],
+    [/^(.{3,80}?)\s+(?:determines?)\s+(.+)$/i, x => `What ${doDoes(x)} ${x} determine?`, 2],
+  ];
+  function findRelation(sentence) {
+    const s = clean(sentence).replace(/\s*\.$/, '');
+    for (const [re, q] of REL) {
+      const m = s.match(re);
+      if (!m) continue;
+      const subj = cleanSubject(m[1]);
+      if (!okTerm(subj, 8)) continue;
+      const ans = m[m.length - 1];
+      if (!okAns(ans, 2, 35)) continue;
+      return { q: q(lowerTerm(subj), m[2], m[3]), a: cap(endP(ans)), subj };
+    }
+    return null;
+  }
+
+  /* ---------- heading → question ---------- */
+  function headingQuestion(h, isList, diff, numbered) {
+    let t = stripEnd(h).replace(/^\d+(\.\d+)*[.)]?\s+/, '').replace(/^(chapter|section|part|unit|topic)\s+\d+[:.\s-]*/i, '');
+    if (!t || wc(t) > 12 || GENERIC_HEAD.test(t) || REF_HEAD.test(t)) return null;
+    if (/^(how|why|what|when|who|which|where|is|are|can|does|do|should)\b/i.test(t)) return cap(t) + '?';
+    t = t.replace(/^(introduction to|an introduction to|overview of|understanding|defining|exploring|about)\s+/i, '');
+    let m = t.match(new RegExp(`^(?:the\\s+)?(?:(\\w+)\\s+)?(${LISTW})\\s+(of|in|for|to|on)\\s+(.+)$`, 'i'));
+    if (m) {
+      const qual = m[1] && !/^(the|key|main|major|some)$/i.test(m[1]) ? m[1].toLowerCase() + ' ' : (m[1] ? m[1].toLowerCase() + ' ' : '');
+      const obj = lowerTitle(m[4]);
+      if (diff === 'advanced' && numbered && /stages|phases|steps|processes/i.test(m[2])) return `List the ${qual}${m[2].toLowerCase()} ${m[3]} ${obj} in the correct order.`;
+      return `What are the ${qual}${m[2].toLowerCase()} ${m[3]} ${obj}?`;
+    }
+    m = t.match(new RegExp(`^(.+?)\\s+(${LISTW})$`, 'i'));
+    if (m && isList) return `What are the ${lowerTitle(m[1])} ${m[2].toLowerCase()}?`;
+    if ((m = t.match(/^(importance|significance|value)\s+of\s+(.+)$/i))) return `Why ${isPlural(m[2]) ? 'are' : 'is'} ${lowerTitle(m[2])} important?`;
+    if ((m = t.match(/^(purpose|role|aim|goal|definition|meaning|nature|scope|impact|history|origin|evolution)\s+of\s+(.+)$/i))) return `What is the ${m[1].toLowerCase()} of ${lowerTitle(m[2])}?`;
+    if ((m = t.match(/^(.+?)\s+(?:vs\.?|versus)\s+(.+)$/i))) return `What is the difference between ${lowerTitle(m[1])} and ${lowerTitle(m[2])}?`;
+    const x = lowerTitle(t);
+    if (isList) return diff === 'basic' ? `What are the key points about ${x}?` : `List the key points about ${x}.`;
+    if (diff === 'advanced') return `Summarise the key idea of ${x}.`;
+    if (diff === 'intermediate') return `Explain ${x}.`;
+    return wc(t) <= 5 ? `What ${isPlural(t) ? 'are' : 'is'} ${x}?` : `Explain ${x}.`;
+  }
+
+  /* ---------- keywords ---------- */
+  function keyTerms(sentences, defTerms, headings) {
+    const uni = new Map(), multi = new Map(), display = new Map();
+    const bump = (m, k, disp) => { m.set(k, (m.get(k) || 0) + 1); if (!display.has(k)) display.set(k, disp); };
+    for (const s of sentences) {
+      const toks = s.text.match(/[A-Za-z][A-Za-z'’-]*[A-Za-z]|[A-Za-z]/g) || [];
+      const low = toks.map(x => x.toLowerCase());
+      for (let i = 0; i < toks.length; i++) {
+        const w = low[i];
+        if (!STOP.has(w) && w.length >= 4) bump(uni, w, toks[i]);
+        for (const n of [2, 3]) {
+          if (i + n > toks.length) continue;
+          const seg = low.slice(i, i + n);
+          if (STOP.has(seg[0]) || STOP.has(seg[n - 1]) || seg[0].length < 3 || seg[n - 1].length < 3) continue;
+          if (n === 3 && !['of', 'and', 'for', 'to', 'in'].includes(seg[1]) && STOP.has(seg[1])) continue;
+          if (n === 2 && seg.some(x => STOP.has(x))) continue;
+          bump(multi, seg.join(' '), toks.slice(i, i + n).join(' '));
+        }
+      }
+    }
+    const out = new Map();
+    for (const t of defTerms) { const k = norm(t); if (k && wc(k) <= 5) out.set(k, { term: t, score: 12 }); }
+    for (let h of headings) { h = h.replace(/^(the|a|an)\s+/i, ''); const k = norm(h); if (k && wc(k) <= 3 && !GENERIC_HEAD.test(h) && !STOP.has(k) && k.length > 3 && !out.has(k)) out.set(k, { term: h, score: 5 }); }
+    for (const [k, c] of multi) if (c >= 2 && !out.has(k)) out.set(k, { term: display.get(k), score: c * 2.2 * wc(k) });
+    for (const [k, c] of uni) {
+      if (c < 3 || out.has(k)) continue;
+      let sub = false; for (const mk of out.keys()) if (mk.split(' ').includes(k) && wc(mk) > 1) { sub = true; break; }
+      out.set(k, { term: display.get(k), score: c * (sub ? 0.6 : 1.1) + (k.length > 8 ? 1 : 0) });
+    }
+    return [...out.entries()].map(([k, v]) => ({ key: k, ...v })).filter(x => !/^\d+$/.test(x.key)).sort((a, b) => b.score - a.score).slice(0, 60);
+  }
+
+  const CUES = /\b(because|therefore|leads? to|results? in|causes?|consists? of|includes?|is responsible for|is used to|depends on|increases?|decreases?|reduces?|improves?|enables?|allows?|determines?|affects?|influences?|known as|defined as|refers? to|the main|the primary|key|essential|important|whereas|unlike|compared|in contrast)\b/i;
+  function sentenceScore(s, terms) {
+    let sc = 0; const low = ' ' + norm(s) + ' ';
+    for (const t of terms) if (low.includes(' ' + t.key + ' ')) sc += Math.min(3, 0.5 + t.score / 6);
+    if (/\b(1[5-9]\d\d|20\d\d)\b/.test(s)) sc += 2;
+    if (/\d+(\.\d+)?\s?%/.test(s)) sc += 1;
+    if (CUES.test(s)) sc += 1.5;
+    const n = wc(s); if (n >= 8 && n <= 32) sc += 1; if (n > 45) sc -= 2;
+    if (PRON.test(s.trim())) sc -= 2.5;
+    return sc;
+  }
+
+  /* ---------- main ---------- */
+  function buildCandidates(blocks) {
+    // annotate with section info; drop reference sections and junk lines
+    let heading = '', hl = 0, inRef = false, refLevel = 0;
+    const B = [];
+    blocks.forEach((b, i) => {
+      const text = clean(b.text);
+      if (!text || /^(page|slide)?\s*\d+(\s*(of|\/)\s*\d+)?$/i.test(text)) return;
+      if (b.kind === 'heading') {
+        if (REF_HEAD.test(stripEnd(text))) { inRef = true; refLevel = b.level || 1; return; }
+        if (inRef && (b.level || 1) <= refLevel) inRef = false;
+        if (inRef) return;
+        heading = text; hl = b.level || 1;
+      }
+      if (inRef) return;
+      B.push({ ...b, text, heading: b.kind === 'heading' ? '' : heading, hl, idx: i });
+    });
+    const sentences = [];
+    B.forEach(b => {
+      if (b.kind === 'heading') return;
+      splitSentences(b.text).forEach((s, j) => sentences.push({ text: s, b, first: j === 0, id: b.idx + ':' + j }));
+    });
+    const C = [], defSentence = new Set(), defTerms = [];
+    const add = c => C.push(c);
+    const meta = b => ({ src: b.src || '', file: b.file || '', order: b.idx });
+
+    // Method 1: definitions (sentences + glossary items)
+    for (const s of sentences) {
+      if (isJunk(s.text) || incomplete(s.text)) continue;
+      const d = findDefinition(s.text);
+      if (!d) continue;
+      if (d.kind === 'copula' && !s.first) continue;
+      add({ type: 'definition', method: 'Definition', term: d.term, def: d.def, plural: d.plural, alias: d.alias, verb: d.verb, score: d.score, sid: s.id, ...meta(s.b) });
+      defSentence.add(s.id); defTerms.push(d.term);
+    }
+    const glossBlocks = new Set();
+    for (const b of B) {
+      if (b.kind === 'heading') continue;
+      const g = findGlossary(b.text);
+      if (g) { glossBlocks.add(b.idx); add({ type: 'definition', method: 'Glossary term', term: g.term, def: g.def, plural: g.plural, score: g.score, ...meta(b) }); defTerms.push(g.term); }
+    }
+
+    // Methods 2 & 4: headings and lists
+    const headings = [];
+    for (let i = 0; i < B.length; i++) {
+      const b = B[i];
+      if (b.kind === 'heading') {
+        headings.push(stripEnd(b.text));
+        // gather section content until next heading
+        const content = [];
+        for (let j = i + 1; j < B.length && B[j].kind !== 'heading'; j++) content.push(B[j]);
+        const items = content.filter(x => x.kind === 'bullet' || x.kind === 'number');
+        const paras = content.filter(x => x.kind === 'para');
+        const minL = Math.min(...items.map(x => x.level || 0));
+        const top = items.filter(x => (x.level || 0) === minL);
+        const firstIsList = content.length && content[0].kind !== 'para';
+        if (top.length >= 2 && top.length <= 12 && (firstIsList || paras.length <= 1 || new RegExp(LISTW, 'i').test(b.text))) {
+          add({ type: 'list', method: 'Heading + list', headingText: b.text, items: top.map(x => x.text), numbered: top.every(x => x.kind === 'number'), score: 7 + (new RegExp(`\\b(${LISTW})\\b`, 'i').test(b.text) ? 2 : 0), ...meta(b), src: (top[0].src || b.src || '') });
+        } else if (paras.length) {
+          const ss = splitSentences(paras.map(p => p.text).join(' ')).filter(s => !isJunk(s) && !incomplete(s));
+          let ans = '';
+          for (const s of ss) { if (ans && wc(ans + ' ' + s) > 45) break; ans = (ans + ' ' + s).trim(); if (wc(ans) >= 12) break; }
+          const hw = norm(b.text).split(' ').filter(w => w.length > 3 && !STOP.has(w));
+          const related = hw.some(w => norm(ans).includes(w.slice(0, Math.max(4, w.length - 2))));
+          if (ans && wc(ans) >= 6 && related) add({ type: 'concept', method: 'Heading question', headingText: b.text, a: ans, score: 5 + (wc(b.text) <= 5 ? 1 : 0), ...meta(paras[0]) });
+        }
+      }
+    }
+    // lists introduced by a sentence ending with ':' (not directly under a heading)
+    for (let i = 1; i < B.length; i++) {
+      const prev = B[i - 1], b = B[i];
+      if (!(b.kind === 'bullet' || b.kind === 'number') || prev.kind !== 'para' || !/:\s*$/.test(prev.text)) continue;
+      const group = []; let j = i; const lvl = b.level || 0;
+      while (j < B.length && (B[j].kind === 'bullet' || B[j].kind === 'number')) { if ((B[j].level || 0) === lvl) group.push(B[j]); j++; }
+      if (group.length < 2 || group.length > 12) continue;
+      const intro = splitSentences(prev.text).pop();
+      add({ type: 'list', method: 'Introduced list', intro, items: group.map(x => x.text), numbered: group.every(x => x.kind === 'number'), score: 7 + (new RegExp(`\\b(${LISTW})\\s+of\\b`, 'i').test(intro) ? 2 : 0), ...meta(b) });
+    }
+
+    // Method 5: important sentences → relation questions
+    const terms = keyTerms(sentences, defTerms, headings);
+    for (const s of sentences) {
+      if (defSentence.has(s.id) || isJunk(s.text, 6) || incomplete(s.text)) continue;
+      const r = findRelation(s.text);
+      if (r) add({ type: 'concept', method: 'Key relationship', q: r.q, a: r.a, score: 4 + sentenceScore(s.text, terms) / 2, sid: s.id, ...meta(s.b) });
+    }
+
+    // Method 3 + 5: fill-in-the-blank from key terms and dates
+    const scored = sentences.filter(s => !glossBlocks.has(s.b.idx) && (s.b.kind === 'para' || (wc(s.text) >= 10 && /[.!]$/.test(s.text.trim()))) && !isJunk(s.text, 7) && !incomplete(s.text) && wc(s.text) <= 40).map(s => ({ ...s, sc: sentenceScore(s.text, terms) }));
+    const usedS = new Map(), termUse = new Map();
+    for (const t of terms) {
+      const re = new RegExp(`(^|[^A-Za-z])(${esc(t.term).replace(/\s+/g, '\\s+')})(?![A-Za-z])`, 'gi');
+      const longer = terms.filter(o => o.key !== t.key && wc(o.key) > wc(t.key) && (' ' + o.key + ' ').includes(' ' + t.key + ' '));
+      const opts = scored.filter(s => { const m = s.text.match(re); if (!m || m.length !== 1) return false; const ns = ' ' + norm(s.text) + ' '; return !longer.some(o => ns.includes(' ' + o.key + ' ')); })
+        .sort((a, b) => (b.sc - a.sc) + ((defSentence.has(a.id) ? 1.5 : 0) - (defSentence.has(b.id) ? 1.5 : 0)));
+      for (const s of opts) {
+        if ((termUse.get(t.key) || 0) >= 2) break;
+        if (usedS.has(s.id)) continue;
+        const ans = s.text.match(new RegExp(`(?:^|[^A-Za-z])(${esc(t.term).replace(/\s+/g, '\\s+')})(?![A-Za-z])`, 'i'))[1];
+        const blanked = s.text.replace(re, (m0, pre) => pre + '______');
+        if (wc(blanked.replace(/_+/g, '')) < 5) continue;
+        usedS.set(s.id, 1); termUse.set(t.key, (termUse.get(t.key) || 0) + 1);
+        add({ type: 'cloze', method: 'Key term', q: endP(blanked), a: cap(stripEnd(ans)), term: ans, score: 3 + Math.min(5, t.score / 3) + s.sc / 2 - (defSentence.has(s.id) ? 0.5 : 0), sid: s.id, fromDef: defSentence.has(s.id), ...meta(s.b) });
+      }
+    }
+    for (const s of scored) {
+      if (usedS.has(s.id) || s.sc < 3) continue;
+      const m = s.text.match(/\b(1[5-9]\d\d|20\d\d)\b/);
+      if (!m || (s.text.match(/\b(1[5-9]\d\d|20\d\d)\b/g) || []).length > 1) continue;
+      usedS.set(s.id, 1);
+      add({ type: 'cloze', method: 'Important date', q: endP(s.text.replace(m[0], '______')), a: m[0], term: m[0], score: 3 + s.sc / 2, sid: s.id, ...meta(s.b) });
+    }
+    return { cands: C, terms, stats: { blocks: B.length, sentences: sentences.length } };
+  }
+
+  function cleanItem(t, diff) {
+    t = stripEnd(t.replace(/^([•▪●◦‣\-–*·]|\d+[.)]|[a-z][.)])\s*/, ''));
+    const m = t.match(/^(.{2,60}?)\s*(?::|\s[–—-]\s)\s*(.+)$/);
+    if (m && wc(m[1]) <= 6) {
+      if (diff === 'basic') return m[1];
+      if (diff === 'intermediate') return wc(m[2]) <= 14 ? `${m[1]} – ${m[2]}` : m[1];
+    }
+    return diff === 'advanced' || wc(t) <= 22 ? t : t.split(/\s+/).slice(0, 22).join(' ') + '…';
+  }
+  function listQuestion(c, diff) {
+    if (c.headingText) return headingQuestion(c.headingText, true, diff, c.numbered);
+    const intro = stripEnd(c.intro);
+    let m = intro.match(new RegExp(`(?:\\b(two|three|four|five|six|seven|eight|nine|ten|\\d+)\\s+)?(?:(main|key|major|basic|common|primary|different|important)\\s+)?\\b(${LISTW})\\s+(of|in|for|to)\\s+([^:;,.]+)`, 'i'));
+    if (m) {
+      const n = m[1] ? m[1].toLowerCase() + ' ' : '', q2 = m[2] ? m[2].toLowerCase() + ' ' : '';
+      if (diff === 'advanced' && c.numbered && /stages|phases|steps/i.test(m[3])) return `List the ${n}${q2}${m[3].toLowerCase()} ${m[4]} ${lowerTerm(m[5])} in the correct order.`;
+      return `What are the ${n}${q2}${m[3].toLowerCase()} ${m[4]} ${lowerTerm(m[5])}?`;
+    }
+    m = intro.match(/^(.{3,80}?)\s+(consists? of|includes?|include|comprises?|involves?|contains?|are|is|has|have)\s*(?:the following)?(?:\s*\w+)?$/i);
+    if (m && okTerm(cleanSubject(m[1]), 8)) {
+      const subj = lowerTerm(cleanSubject(m[1])); const v = m[2].toLowerCase();
+      if (/^(is|are)$/.test(v)) return `What ${v} ${subj}?`;
+      if (/^(has|have)$/.test(v)) return `What ${doDoes(subj)} ${subj} have?`;
+      return `What ${doDoes(subj)} ${subj} ${v.replace(/s(?= of|$)/, '').replace(/^comprise$/, 'comprise')}?`;
+    }
+    if (wc(intro) > 30 || PRON.test(intro)) return null;
+    return `Complete the list: “${intro}:”`;
+  }
+
+  function formatCard(c, diff) {
+    const base = { type: c.type, method: c.method, src: c.src, file: c.file, order: c.order };
+    if (c.type === 'definition') {
+      const t = lowerTerm(c.term), be = c.plural ? 'are' : 'is';
+      if (c.alias) return { ...base, q: `What ${be} ${t} ${c.verb && /called|termed/i.test(c.verb) ? 'called' : 'also known as'}?`, a: c.def, term: c.term };
+      const bare = c.term.replace(/^(a|an|the)\s+/i, '');
+      if (diff === 'advanced' && !norm(c.def).includes(norm(bare))) return { ...base, q: `Which term matches this definition? “${stripEnd(c.def)}”`, a: cap(stripEnd(bare)), term: bare };
+      if (diff === 'intermediate') return { ...base, q: `Define ${t.replace(/^(a|an|the)\s+/i, '')}.`, a: c.def, term: bare };
+      return { ...base, q: `What ${be} ${t}?`, a: c.def, term: bare };
+    }
+    if (c.type === 'list') {
+      const q = listQuestion(c, diff); if (!q) return null;
+      const items = c.items.map(x => cleanItem(x, diff)).filter(Boolean);
+      const a = items.map((x, i) => (c.numbered ? (i + 1) + '. ' : '• ') + x).join('\n');
+      return { ...base, q, a };
+    }
+    if (c.type === 'concept') {
+      if (c.headingText) { const q = headingQuestion(c.headingText, false, diff); return q ? { ...base, q, a: c.a } : null; }
+      return { ...base, q: c.q, a: c.a };
+    }
+    if (c.type === 'cloze') {
+      let q = c.q;
+      if (diff === 'basic' && c.method !== 'Important date') { const n = wc(c.term); q += ` (Hint: ${n} word${n > 1 ? 's' : ''}, starts with “${c.term.charAt(0).toUpperCase()}”)`; }
+      return { ...base, q, a: c.a, term: c.term };
+    }
+    return null;
+  }
+
+  const jacc = (a, b) => { const A = new Set(norm(a).split(' ')), Bs = new Set(norm(b).split(' ')); let i = 0; A.forEach(x => Bs.has(x) && i++); return i / (A.size + Bs.size - i || 1); };
+
+  function generate(blocks, opts = {}) {
+    const diff = opts.difficulty || 'basic', type = opts.type || 'mixed', count = opts.count || 'auto';
+    CAPMID = new Set();
+    for (const b of blocks) if (b.kind === 'para') for (const m of (b.text || '').matchAll(/[a-z,;]\s+([A-Z][a-z'’-]+)/g)) CAPMID.add(m[1]);
+    const { cands, stats } = buildCandidates(blocks);
+    // difficulty only adjusts selection preferences
+    for (const c of cands) {
+      const alen = c.type === 'list' ? c.items.length * 4 : wc(c.def || c.a || '');
+      c.adj = c.score + (diff === 'basic' ? (alen <= 18 ? 1 : -0.5) : diff === 'advanced' ? (alen >= 15 ? 1 : 0) + (c.type === 'list' || c.method === 'Key relationship' ? 1 : 0) : 0);
+    }
+    // format + dedupe
+    const seenQ = new Set(), seenTerm = new Map(), kept = [];
+    cands.sort((a, b) => b.adj - a.adj);
+    for (const c of cands) {
+      if (c.type === 'definition') { const k = norm(c.term.replace(/^(a|an|the)\s+/i, '')); if (seenTerm.has(k)) continue; seenTerm.set(k, 1); }
+      const f = formatCard(c, diff);
+      if (!f || !f.q || !f.a || wc(f.a) < 1) continue;
+      const k = norm(f.q);
+      if (seenQ.has(k)) continue;
+      if (kept.some(o => o.type === f.type && (jacc(o.a, f.a) > 0.85 || jacc(o.q, f.q) > 0.9))) continue;
+      seenQ.add(k); kept.push({ ...f, adj: c.adj, fromDef: c.fromDef, sid: c.sid });
+    }
+    const byType = { definition: [], concept: [], cloze: [], list: [] };
+    kept.forEach(c => byType[c.type].push(c));
+    const available = { ...Object.fromEntries(Object.entries(byType).map(([k, v]) => [k, v.length])), total: kept.length };
+    let pool;
+    if (type !== 'mixed') pool = byType[type] || [];
+    else {
+      // in a mixed deck avoid blanking the exact sentence already used for a definition card
+      byType.cloze = byType.cloze.filter(c => !c.fromDef);
+      pool = null;
+    }
+    let N;
+    if (count === 'all') N = Infinity;
+    else if (count === 'auto') N = Math.max(8, Math.min(40, Math.round(kept.filter(c => c.adj >= 5).length * 0.9) || kept.length));
+    else N = +count;
+    let chosen = [];
+    if (pool) chosen = pool.slice(0, N);
+    else {
+      const W = { definition: 0.35, concept: 0.25, cloze: 0.25, list: 0.15 };
+      const total = Math.min(N, kept.length);
+      const taken = new Set();
+      for (const t in W) { const q = Math.max(total >= 8 && byType[t].length ? 1 : 0, Math.floor(total * W[t])); byType[t].slice(0, q).forEach(c => { chosen.push(c); taken.add(c); }); }
+      const rest = kept.filter(c => !taken.has(c) && !(c.type === 'cloze' && c.fromDef && chosen.some(o => o.sid === c.sid)));
+      rest.sort((a, b) => b.adj - a.adj);
+      while (chosen.length < total && rest.length) chosen.push(rest.shift());
+      chosen = chosen.slice(0, total);
+    }
+    chosen.sort((a, b) => a.order - b.order);
+    const cards = chosen.map(c => ({ q: c.q, a: c.a, type: c.type, method: c.method, src: c.src, file: c.file, term: c.term || '' }));
+    const counts = { definition: 0, concept: 0, cloze: 0, list: 0 }; cards.forEach(c => counts[c.type]++);
+    return { cards, counts, available, stats, requested: isNaN(+count) ? null : +count };
+  }
+
+  function topTerms(blocks, n = 6) {
+    CAPMID = null;
+    const sentences = [];
+    blocks.forEach(b => { if (b.kind !== 'heading') splitSentences(b.text).forEach(t => sentences.push({ text: t })); });
+    return keyTerms(sentences, [], blocks.filter(b => b.kind === 'heading').map(b => b.text)).filter(t => wc(t.key) <= 4).slice(0, n).map(t => t.term);
+  }
+  return { generate, topTerms, splitSentences, findDefinition, findRelation, headingQuestion, isJunk, norm, wc };
+})();
+if (typeof module !== 'undefined') module.exports = Engine;
+
+</script>
+<script>
+/* ===== Local document extraction: PDF.js, Mammoth.js, JSZip, native text ===== */
+const Extract = (() => {
+  const CDN = {
+    pdf: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+    pdfw: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
+    mammoth: 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js',
+    jszip: 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'
+  };
+  const loaded = {};
+  function load(url) {
+    if (!loaded[url]) loaded[url] = new Promise((res, rej) => {
+      const s = document.createElement('script'); s.src = url; s.async = true; s.crossOrigin = 'anonymous';
+      s.onload = res; s.onerror = () => { delete loaded[url]; rej(new Error('lib')); };
+      document.head.appendChild(s);
+    });
+    return loaded[url];
+  }
+  class UserError extends Error { constructor(m) { super(m); this.user = true; } }
+  const libErr = what => new UserError(`RECALL couldn't load its ${what} reader. It's a small library downloaded once from a public CDN — check your internet connection and try again. Your file itself is never uploaded.`);
+  async function pdfLib() {
+    try { await load(CDN.pdf); await load(CDN.pdfw); } catch { throw libErr('PDF'); }
+    // the worker script is loaded on the page, so PDF.js parses on the main thread with no cross-origin worker
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = CDN.pdfw;
+    return window.pdfjsLib;
+  }
+  const isCFB = u8 => u8[0] === 0xD0 && u8[1] === 0xCF && u8[2] === 0x11 && u8[3] === 0xE0;
+  const isZip = u8 => u8[0] === 0x50 && u8[1] === 0x4B;
+  const BUL = /^\s*([•▪●◦‣\-–*·○■□➢➤►✓✔])\s*/;
+  const NUM = /^\s*(\d{1,2}|[a-z])[.)]\s+/;
+  const PNUM = /^(page|slide)?\s*\d+(\s*(of|\/)\s*\d+)?$/i;
+
+  /* ---------- PDF ---------- */
+  async function pdf(buf, name, onProg) {
+    const lib = await pdfLib();
+    let doc;
+    try { doc = await lib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false, disableFontFace: true, useSystemFonts: false, stopAtErrors: false }).promise; }
+    catch (e) {
+      if (e && e.name === 'PasswordException') throw new UserError('This PDF is password-protected. Remove the password (for example, open it and save or print a copy without protection), then upload it again.');
+      throw new UserError("This file couldn't be read as a PDF. It may be corrupted or not really a PDF.");
+    }
+    const pages = [];
+    for (let p = 1; p <= doc.numPages; p++) {
+      const page = await doc.getPage(p);
+      const tc = await page.getTextContent();
+      const items = tc.items.filter(i => typeof i.str === 'string' && i.str.length).map(i => ({ s: i.str, x: i.transform[4], y: i.transform[5], h: Math.abs(i.transform[3]) || i.height || 10, w: i.width || 0, eol: i.hasEOL }));
+      items.sort((a, b) => b.y - a.y || a.x - b.x);
+      const lines = [];
+      for (const it of items) {
+        const L = lines[lines.length - 1];
+        if (L && Math.abs(L.y - it.y) <= Math.max(2, Math.min(L.h, it.h) * 0.45)) {
+          const gap = it.x - L.xe; L.t += (gap > it.h * 0.18 && !/\s$/.test(L.t) && !/^\s/.test(it.s) ? ' ' : '') + it.s; L.xe = Math.max(L.xe, it.x + it.w); L.h = Math.max(L.h, it.h); L.x = Math.min(L.x, it.x);
+        } else lines.push({ t: it.s, x: it.x, xe: it.x + it.w, y: it.y, h: it.h });
+      }
+      lines.forEach(l => { l.t = l.t.replace(/\s+/g, ' ').trim(); l.x = Math.round(l.x); });
+      pages.push(lines.filter(l => l.t));
+      onProg && onProg(p / doc.numPages, `Page ${p} of ${doc.numPages}`);
+      page.cleanup && page.cleanup();
+    }
+    const chars = pages.reduce((n, ls) => n + ls.reduce((m, l) => m + l.t.length, 0), 0);
+    if (chars < 40) throw new UserError('No selectable text was found. This looks like a scanned or image-only PDF. RECALL reads the text layer of PDFs and does not include OCR, so please upload a PDF with selectable text (or export your notes from the original app).');
+    // body size = most common line height, weighted by characters
+    const hist = {};
+    pages.flat().forEach(l => { const k = Math.round(l.h); hist[k] = (hist[k] || 0) + l.t.length; });
+    const body = +Object.entries(hist).sort((a, b) => b[1] - a[1])[0][0];
+    // repeating headers/footers
+    const edge = {};
+    pages.forEach(ls => { [ls[0], ls[ls.length - 1]].forEach(l => { if (l) { const k = l.t.replace(/\d+/g, '#').toLowerCase(); edge[k] = (edge[k] || 0) + 1; } }); });
+    const rep = new Set(Object.entries(edge).filter(([, n]) => pages.length >= 3 && n >= pages.length * 0.5).map(([k]) => k));
+    const blocks = []; let empty = 0;
+    pages.forEach((ls, pi) => {
+      const src = 'Page ' + (pi + 1);
+      if (!ls.length) { empty++; return; }
+      let prev = null, cur = null;
+      const minX = Math.min(...ls.map(l => l.x));
+      ls.forEach((l, li) => {
+        const t = l.t;
+        if (PNUM.test(t)) return;
+        if ((li < 2 || li >= ls.length - 2) && rep.has(t.replace(/\d+/g, '#').toLowerCase())) return;
+        const gap = prev ? prev.y - l.y : 0;
+        const big = l.h >= body * 1.18 && t.length <= 110 && !/[.,;]$/.test(t) && /[A-Za-z]{2}/.test(t);
+        if (big) {
+          const lvl = l.h >= body * 1.6 ? 1 : 2;
+          if (cur && cur.kind === 'heading' && prev && Math.abs(prev.h - l.h) < 1 && gap < l.h * 1.6) cur.text += ' ' + t; // wrapped heading
+          else { cur = { kind: 'heading', level: lvl, text: t, src, file: name }; blocks.push(cur); }
+        } else if (BUL.test(t) && t.replace(BUL, '').length > 1) {
+          cur = { kind: 'bullet', level: Math.max(0, Math.round((l.x - minX) / 18)), text: t.replace(BUL, ''), src, file: name, x: l.x }; blocks.push(cur);
+        } else if (NUM.test(t) && t.length < 400) {
+          cur = { kind: 'number', level: Math.max(0, Math.round((l.x - minX) / 18)), text: t.replace(NUM, ''), src, file: name, x: l.x }; blocks.push(cur);
+        } else {
+          const cont = cur && prev && gap > 0 && gap <= Math.max(l.h, prev.h) * 1.75;
+          if (cont && (cur.kind === 'para' || ((cur.kind === 'bullet' || cur.kind === 'number') && l.x > cur.x + 2))) {
+            if (/[A-Za-z]-$/.test(cur.text) && /^[a-z]/.test(t)) cur.text = cur.text.slice(0, -1) + t; else cur.text += ' ' + t;
+          } else { cur = { kind: 'para', text: t, src, file: name }; blocks.push(cur); }
+        }
+        prev = l;
+      });
+    });
+    blocks.forEach(b => delete b.x);
+    const notes = empty ? [`${empty} page${empty > 1 ? 's' : ''} had no selectable text (possibly images) and ${empty > 1 ? 'were' : 'was'} skipped.`] : [];
+    return { blocks, units: doc.numPages, unitLabel: 'pages', notes };
+  }
+
+  /* ---------- DOCX ---------- */
+  async function docx(buf, name, onProg) {
+    const u8 = new Uint8Array(buf);
+    if (isCFB(u8)) throw new UserError('This Word file is password-protected or saved in the old binary format (.doc). Open it in Word, remove any password and save it as a standard .docx, then upload it again.');
+    if (!isZip(u8)) throw new UserError("This file isn't a valid .docx document. It may be corrupted or renamed from another format.");
+    try { await load(CDN.mammoth); } catch { throw libErr('Word'); }
+    onProg && onProg(0.3, 'Opening document');
+    let res;
+    try { res = await window.mammoth.convertToHtml({ arrayBuffer: buf }); }
+    catch { throw new UserError("This Word document couldn't be opened. It may be corrupted."); }
+    onProg && onProg(0.8, 'Reading paragraphs and headings');
+    const dom = new DOMParser().parseFromString(res.value, 'text/html');
+    const blocks = []; let heading = '', pn = 0, sections = 0;
+    const src = () => heading ? 'Section: ' + heading.slice(0, 60) : 'Paragraph ' + (pn + 1);
+    const ownText = li => { let t = ''; li.childNodes.forEach(n => { if (!(n.nodeName === 'UL' || n.nodeName === 'OL')) t += n.textContent; }); return t.replace(/\s+/g, ' ').trim(); };
+    const walkList = (list, level) => {
+      for (const li of list.children) {
+        if (li.nodeName !== 'LI') continue;
+        const t = ownText(li); if (t) blocks.push({ kind: list.nodeName === 'OL' ? 'number' : 'bullet', level, text: t, src: src(), file: name });
+        li.querySelectorAll(':scope > ul, :scope > ol').forEach(sub => walkList(sub, level + 1));
+      }
+    };
+    for (const el of dom.body.children) {
+      const tag = el.nodeName, t = el.textContent.replace(/\s+/g, ' ').trim();
+      if (/^H[1-6]$/.test(tag)) { if (t) { heading = t; sections++; blocks.push({ kind: 'heading', level: +tag[1], text: t, src: 'Section: ' + t.slice(0, 60), file: name }); } continue; }
+      if (tag === 'UL' || tag === 'OL') { walkList(el, 0); continue; }
+      if (tag === 'TABLE') { el.querySelectorAll('tr').forEach(tr => { const cells = [...tr.children].map(c => c.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean); if (cells.length) blocks.push({ kind: 'para', text: cells.length === 2 ? `${cells[0]}: ${cells[1]}` : cells.join(' – '), src: src(), file: name }); }); continue; }
+      if (!t) continue;
+      const strong = el.querySelector('strong');
+      if (tag === 'P' && strong && strong.textContent.trim() === t && t.split(/\s+/).length <= 12 && !/[.,;]$/.test(t)) { heading = t.replace(/:$/, ''); sections++; blocks.push({ kind: 'heading', level: 3, text: heading, src: 'Section: ' + heading.slice(0, 60), file: name }); continue; }
+      if (TextParse.BUL.test(t)) { blocks.push({ kind: 'bullet', level: 0, text: t.replace(TextParse.BUL, ''), src: src(), file: name }); continue; }
+      blocks.push({ kind: 'para', text: t, src: src(), file: name }); pn++;
+    }
+    const chars = blocks.reduce((n, b) => n + b.text.length, 0);
+    if (chars < 20) throw new UserError('This document has no readable text. It may contain only images or be empty.');
+    return { blocks, units: sections || null, unitLabel: 'sections', notes: [] };
+  }
+
+  /* ---------- PPTX ---------- */
+  const NS_A = 'http://schemas.openxmlformats.org/drawingml/2006/main', NS_P = 'http://schemas.openxmlformats.org/presentationml/2006/main';
+  async function pptx(buf, name, onProg) {
+    const u8 = new Uint8Array(buf);
+    if (isCFB(u8)) throw new UserError('This presentation is password-protected or saved in the old binary format (.ppt). Save it as a standard .pptx without a password, then upload it again.');
+    if (!isZip(u8)) throw new UserError("This file isn't a valid .pptx presentation. It may be corrupted or renamed from another format.");
+    try { await load(CDN.jszip); } catch { throw libErr('PowerPoint'); }
+    let zip;
+    try { zip = await window.JSZip.loadAsync(buf); } catch { throw new UserError("This presentation couldn't be opened. It may be corrupted."); }
+    let names = Object.keys(zip.files).filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n));
+    // use the real slide order from presentation.xml when available
+    try {
+      const pres = new DOMParser().parseFromString(await zip.file('ppt/presentation.xml').async('string'), 'application/xml');
+      const rels = new DOMParser().parseFromString(await zip.file('ppt/_rels/presentation.xml.rels').async('string'), 'application/xml');
+      const map = {}; [...rels.getElementsByTagName('Relationship')].forEach(r => map[r.getAttribute('Id')] = 'ppt/' + r.getAttribute('Target').replace(/^\/?ppt\//, '').replace(/^\.\.\//, ''));
+      const ord = [...pres.getElementsByTagNameNS(NS_P, 'sldId')].map(s => map[s.getAttribute('r:id') || s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id')]).filter(n => names.includes(n));
+      if (ord.length) names = ord;
+      else throw 0;
+    } catch { names.sort((a, b) => +a.match(/(\d+)\.xml/)[1] - +b.match(/(\d+)\.xml/)[1]); }
+    if (!names.length) throw new UserError('No slides were found in this presentation.');
+    const blocks = [];
+    for (let i = 0; i < names.length; i++) {
+      const src = 'Slide ' + (i + 1);
+      const xml = new DOMParser().parseFromString(await zip.file(names[i]).async('string'), 'application/xml');
+      if (xml.getElementsByTagName('parsererror').length) continue;
+      const shapes = [...xml.getElementsByTagNameNS(NS_P, 'sp')];
+      // titles first so slide content sits under its title
+      shapes.sort((a, b) => { const t = s => { const ph = s.getElementsByTagNameNS(NS_P, 'ph')[0]; return ph && /title/i.test(ph.getAttribute('type') || '') ? 0 : 1; }; return t(a) - t(b); });
+      for (const sp of shapes) {
+        const ph = sp.getElementsByTagNameNS(NS_P, 'ph')[0];
+        const type = ph ? (ph.getAttribute('type') || 'body') : null;
+        if (type && /^(sldNum|dt|ftr|hdr)$/.test(type)) continue;
+        const paras = [...sp.getElementsByTagNameNS(NS_A, 'p')].map(p => {
+          const t = [...p.getElementsByTagNameNS(NS_A, 't')].map(x => x.textContent).join('').replace(/\s+/g, ' ').trim();
+          const pPr = p.getElementsByTagNameNS(NS_A, 'pPr')[0];
+          return { t, lvl: pPr ? +(pPr.getAttribute('lvl') || 0) : 0, none: !!p.getElementsByTagNameNS(NS_A, 'buNone')[0], auto: !!p.getElementsByTagNameNS(NS_A, 'buAutoNum')[0], ch: !!p.getElementsByTagNameNS(NS_A, 'buChar')[0] };
+        }).filter(p => p.t && !PNUM.test(p.t));
+        if (!paras.length) continue;
+        if (type && /title/i.test(type)) { blocks.push({ kind: 'heading', level: 2, text: paras.map(p => p.t).join(' '), src, file: name }); continue; }
+        const bodyLike = type === 'body' || type === 'obj' || (type && !/subTitle/.test(type));
+        for (const p of paras) {
+          const kind = p.auto ? 'number' : (p.ch || (bodyLike && !p.none && paras.length > 1)) ? 'bullet' : 'para';
+          blocks.push({ kind, level: p.lvl, text: p.t.replace(BUL, ''), src, file: name });
+        }
+      }
+      [...xml.getElementsByTagNameNS(NS_A, 'tr')].forEach(tr => {
+        const cells = [...tr.getElementsByTagNameNS(NS_A, 'tc')].map(c => [...c.getElementsByTagNameNS(NS_A, 't')].map(x => x.textContent).join(' ').trim()).filter(Boolean);
+        if (cells.length) blocks.push({ kind: 'para', text: cells.length === 2 ? `${cells[0]}: ${cells[1]}` : cells.join(' – '), src, file: name });
+      });
+      onProg && onProg((i + 1) / names.length, `Slide ${i + 1} of ${names.length}`);
+    }
+    const chars = blocks.reduce((n, b) => n + b.text.length, 0);
+    if (chars < 20) throw new UserError('This presentation has no extractable text. The slides may contain only images.');
+    return { blocks, units: names.length, unitLabel: 'slides', notes: [] };
+  }
+
+  /* ---------- TXT ---------- */
+  async function txt(buf, name) {
+    const u8 = new Uint8Array(buf);
+    let text;
+    if (u8[0] === 0xFF && u8[1] === 0xFE) text = new TextDecoder('utf-16le').decode(u8);
+    else if (u8[0] === 0xFE && u8[1] === 0xFF) text = new TextDecoder('utf-16be').decode(u8);
+    else text = new TextDecoder('utf-8').decode(u8);
+    const bad = (text.match(/[\u0000\ufffd]/g) || []).length;
+    if (bad > Math.max(10, text.length * 0.02)) throw new UserError("This doesn't look like a plain-text file. It may be a binary file renamed to .txt.");
+    if (text.replace(/\s/g, '').length < 20) throw new UserError('This text file is empty or too short to make flashcards from.');
+    const blocks = TextParse.textToBlocks(text, name);
+    return { blocks, units: blocks.filter(b => b.kind === 'heading').length || null, unitLabel: 'sections', notes: [] };
+  }
+
+  async function run(kind, buf, name, onProg) {
+    return { pdf, docx, pptx, txt }[kind](buf, name, onProg);
+  }
+  return { run, UserError };
+})();
+
+</script>
+<script>
+{
+/* ===== RECALL app: core, storage, shell, home, upload, review ===== */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const dayKey = (d = new Date()) => { d = new Date(d); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const fmtDate = t => { if (!t) return 'Never'; const d = new Date(t), now = new Date(); const diff = (new Date(dayKey(now)) - new Date(dayKey(d))) / 864e5; if (diff === 0) return 'Today'; if (diff === 1) return 'Yesterday'; if (diff < 7) return diff + ' days ago'; return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' }); };
+const fmtSize = b => b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
+const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const shuffleArr = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- icons (line style) ---------- */
+const IC = {
+  home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/>',
+  upload: '<path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
+  decks: '<rect x="3" y="7" width="14" height="13" rx="2.5"/><path d="M7 4h11.5A2.5 2.5 0 0 1 21 6.5V16"/>',
+  study: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M8 10h8M8 14h5"/>',
+  quiz: '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.5 2.5L16 9.5"/>',
+  progress: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+  focus: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  play: '<path d="M7 4.5v15l12-7.5z"/>', pause: '<path d="M8 5v14M16 5v14"/>', shuffle: '<path d="M16 4h4v4M4 20 20 4M20 16v4h-4M15 15l5 5M4 4l5 5"/>',
+  restart: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/>', left: '<path d="m15 5-7 7 7 7"/>', right: '<path d="m9 5 7 7-7 7"/>',
+  file: '<path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>', flame: '<path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z"/>',
+  star: '<path d="m12 3 2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.8z"/>', spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/>',
+  book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/>', flask: '<path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7 15h10"/>',
+  brief: '<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 12h18"/>', globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  coins: '<ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v5c0 1.7 2.7 3 6 3s6-1.3 6-3V7"/><path d="M9 15v2c0 1.7 2.7 3 6 3s6-1.3 6-3v-5c0-1.7-2.7-3-6-3"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>', leaf: '<path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15z"/><path d="M5 19 13 11"/>',
+  brain: '<path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a2 2 0 0 0-3-1zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/>',
+  calc: '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01"/>', atom: '<circle cx="12" cy="12" r="1.5"/><ellipse cx="12" cy="12" rx="9" ry="4"/><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(120 12 12)"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', download: '<path d="M12 4v11M7 10l5 5 5-5M4 20h16"/>', lock: '<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>', alert: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>', chevron: '<path d="m6 9 6 6 6-6"/>',
+  open: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  db: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>', tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/>'
+};
+const ic = (n, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n] || IC.book}</svg>`;
+const LOGO = `<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="7" width="20" height="24" rx="6" fill="#B9A7E8"/><rect x="10" y="3" width="21" height="24" rx="6" fill="#7561A8"/><path d="M15.5 15.5l3.2 3.2 6-6.4" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+const COLORS = ['#B9A7E8', '#F8D9C9', '#D8EEE2', '#F8EDC5', '#C9DDF4', '#F4C9DA', '#D7E6B9', '#E3D9F7'];
+const DICONS = ['book', 'brief', 'brain', 'coins', 'users', 'flask', 'atom', 'globe', 'leaf', 'calc', 'tag', 'star'];
+const BASE_CATS = ['Marketing', 'Management', 'Economics', 'Finance', 'Human Resources', 'Science', 'General Knowledge'];
+const TYPE_NAME = { definition: 'Definition', concept: 'Concept', cloze: 'Fill-in-the-blank', list: 'List', custom: 'My card' };
+const STATUS_NAME = { new: 'Not reviewed', known: 'Mastered', almost: 'Almost there', revise: 'Needs revision' };
+const CHEERS = ['Look at you making progress!', 'One more card closer to mastering this subject.', 'Those difficult cards won’t stand a chance next time.', 'Small steps, big results.', 'Your future self says thank you.'];
+
+/* ---------- storage: IndexedDB with localStorage / memory fallback ---------- */
+const Store = {
+  mode: 'memory', db: null, decks: [], meta: { sessions: [], quizzes: [], uploads: [], categories: [], focus: {} },
+  async init() {
+    try {
+      this.db = await new Promise((res, rej) => {
+        const r = indexedDB.open('recall-db', 1);
+        r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('decks')) d.createObjectStore('decks', { keyPath: 'id' }); if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta'); };
+        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('blocked'));
+        setTimeout(() => rej(new Error('timeout')), 4000);
+      });
+      this.mode = 'idb';
+      this.decks = await this.tx('decks', 'readonly', s => s.getAll());
+      const m = await this.tx('meta', 'readonly', s => s.get('meta'));
+      if (m) this.meta = { ...this.meta, ...m };
+    } catch {
+      try { const raw = localStorage.getItem('recall-data'); localStorage.setItem('recall-probe', '1'); this.mode = 'local'; if (raw) { const d = JSON.parse(raw); this.decks = d.decks || []; this.meta = { ...this.meta, ...d.meta }; } }
+      catch { this.mode = 'memory'; }
+    }
+    this.decks.sort((a, b) => (b.created || 0) - (a.created || 0));
+  },
+  tx(store, mode, fn) { return new Promise((res, rej) => { const t = this.db.transaction(store, mode); const r = fn(t.objectStore(store)); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); },
+  local() { try { localStorage.setItem('recall-data', JSON.stringify({ decks: this.decks, meta: this.meta })); } catch { toast('Storage is full — export a backup and remove old decks.', 'alert'); } },
+  deck(id) { return this.decks.find(d => d.id === id); },
+  async saveDeck(d) { d.updated = Date.now(); if (!this.deck(d.id)) this.decks.unshift(d); if (this.mode === 'idb') { try { await this.tx('decks', 'readwrite', s => s.put(d)); } catch { toast('Could not save to browser storage.', 'alert'); } } else if (this.mode === 'local') this.local(); },
+  async deleteDeck(id) { this.decks = this.decks.filter(d => d.id !== id); if (this.mode === 'idb') await this.tx('decks', 'readwrite', s => s.delete(id)); else if (this.mode === 'local') this.local(); },
+  _mt: null,
+  saveMeta() { clearTimeout(this._mt); this._mt = setTimeout(async () => { if (this.mode === 'idb') { try { await this.tx('meta', 'readwrite', s => s.put(this.meta, 'meta')); } catch { } } else if (this.mode === 'local') this.local(); }, 150); },
+  async replaceAll(decks, meta) {
+    this.decks = decks; this.meta = { sessions: [], quizzes: [], uploads: [], categories: [], focus: {}, ...meta };
+    if (this.mode === 'idb') { await this.tx('decks', 'readwrite', s => { s.clear(); decks.forEach(d => s.put(d)); }); await this.tx('meta', 'readwrite', s => s.put(this.meta, 'meta')); }
+    else if (this.mode === 'local') this.local();
+  }
+};
+const Prefs = (() => {
+  const def = { autoAdvance: true, confetti: true, showSource: true, work: 25, short: 5, long: 15, goal: 4, quizTimer: false };
+  let p = def; try { p = { ...def, ...JSON.parse(localStorage.getItem('recall-prefs') || '{}') }; } catch { }
+  return { get: k => p[k], set(k, v) { p[k] = v; try { localStorage.setItem('recall-prefs', JSON.stringify(p)); } catch { } } };
+})();
+const allCats = () => [...new Set([...BASE_CATS, ...(Store.meta.categories || []), ...Store.decks.map(d => d.subject).filter(Boolean)])];
+const deckStats = d => { const c = d.cards || [], n = c.length, k = c.filter(x => x.status === 'known').length; return { n, known: k, almost: c.filter(x => x.status === 'almost').length, revise: c.filter(x => x.status === 'revise').length, fresh: c.filter(x => !x.status || x.status === 'new').length, pct: pct(k, n) }; };
+
+/* ---------- UI helpers ---------- */
+function toast(msg, icon = 'check') { const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = ic(icon) + `<span>${esc(msg)}</span>`; $('#toasts').append(t); setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; setTimeout(() => t.remove(), 300); }, 3200); }
+function modal(html, onMount) {
+  return new Promise(res => {
+    const m = $('#modal'), box = $('#modalBox'); const prev = document.activeElement;
+    box.innerHTML = html; m.classList.add('on');
+    const close = v => { m.classList.remove('on'); box.innerHTML = ''; document.removeEventListener('keydown', key); prev && prev.focus && prev.focus(); res(v); };
+    const key = e => { if (e.key === 'Escape') close(null); };
+    document.addEventListener('keydown', key);
+    m.onclick = e => { if (e.target === m) close(null); };
+    box.querySelectorAll('[data-close]').forEach(b => b.onclick = () => close(b.dataset.close === 'null' ? null : b.dataset.close));
+    onMount && onMount(box, close);
+    (box.querySelector('[autofocus]') || box.querySelector('button'))?.focus();
+  });
+}
+const confirmDlg = (title, body, ok = 'Confirm', danger = true) => modal(`<h3>${esc(title)}</h3><p class="muted">${body}</p><div class="row" style="justify-content:flex-end;margin-top:20px"><button class="btn ghost" data-close="null">Cancel</button><button class="btn ${danger ? 'danger' : ''}" data-close="ok">${esc(ok)}</button></div>`).then(v => v === 'ok');
+
+function confetti() {
+  if (!Prefs.get('confetti') || reduceMotion()) return;
+  const c = $('#confetti'), x = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
+  const cols = ['#B9A7E8', '#7561A8', '#F8D9C9', '#D8EEE2', '#F8EDC5'];
+  const P = Array.from({ length: 140 }, () => ({ x: innerWidth / 2 + (Math.random() - .5) * 200, y: innerHeight * .35, vx: (Math.random() - .5) * 14, vy: -Math.random() * 12 - 4, r: Math.random() * 6 + 4, c: cols[Math.random() * 5 | 0], a: Math.random() * 6, va: (Math.random() - .5) * .3 }));
+  const t0 = performance.now();
+  (function step(t) {
+    x.clearRect(0, 0, c.width, c.height);
+    const life = (t - t0) / 2600;
+    P.forEach(p => { p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va; x.save(); x.globalAlpha = Math.max(0, 1 - life); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore(); });
+    if (life < 1) requestAnimationFrame(step); else x.clearRect(0, 0, c.width, c.height);
+  })(t0);
+}
+function animateBars(root = document) { requestAnimationFrame(() => requestAnimationFrame(() => $$('[data-w]', root).forEach(el => el.style.width = el.dataset.w + '%'))); }
+const deckIcon = (d, cls = 'dic') => `<span class="${cls}" style="background:${esc(d.color || COLORS[0])}">${ic(d.icon || 'book')}</span>`;
+const emptyIll = `<svg class="ill" viewBox="0 0 160 120" aria-hidden="true"><rect x="18" y="30" width="70" height="80" rx="12" fill="var(--lilac)"/><rect x="30" y="44" width="40" height="5" rx="2.5" fill="#B9A7E8"/><rect x="30" y="56" width="46" height="5" rx="2.5" fill="#B9A7E8" opacity=".6"/><rect x="30" y="68" width="34" height="5" rx="2.5" fill="#B9A7E8" opacity=".6"/><rect x="72" y="14" width="70" height="52" rx="12" fill="#7561A8" class="float"/><path d="M96 40l7 7 13-14" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round" class="float"/><rect x="84" y="72" width="58" height="38" rx="10" fill="var(--peach)" class="float d2"/><circle cx="140" cy="96" r="5" fill="var(--yellow)"/><circle cx="20" cy="20" r="4" fill="var(--mint)"/></svg>`;
+
+/* ---------- navigation ---------- */
+const NAV = [['home', 'Home', 'home'], ['upload', 'Upload', 'upload'], ['decks', 'My Decks', 'decks'], ['study', 'Study', 'study'], ['quizzes', 'Quizzes', 'quiz'], ['progress', 'Progress', 'progress'], ['focus', 'Focus Room', 'focus'], ['preferences', 'Settings', 'settings']];
+const BNAV = [['home', 'Home', 'home'], ['decks', 'Decks', 'decks'], ['upload', 'Upload', 'upload'], ['study', 'Study', 'study'], ['progress', 'Progress', 'progress']];
+const S = { view: 'home', deckId: null, files: [], draft: null, study: null, quiz: null, processing: false, uploadTarget: null, gen: { count: 'auto', type: 'mixed', difficulty: 'basic' } };
+const VIEW_PARENT = { review: 'upload', deck: 'decks' };
+function go(v) { if (location.hash.slice(1) === v) route(); else location.hash = v; }
+function route() {
+  let v = location.hash.slice(1) || 'home';
+  if (!Views[v]) v = 'home';
+  if (v === 'review' && !S.draft) v = 'upload';
+  if (v === 'deck' && !Store.deck(S.deckId)) v = 'decks';
+  if (S.view === 'study' && v !== 'study') S.study = null;
+  S.view = v;
+  const cur = VIEW_PARENT[v] || v;
+  $$('#nav a, #bnav a').forEach(a => a.getAttribute('href') === '#' + cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  $('#side').classList.remove('open'); $('#scrim').classList.remove('on');
+  const main = $('#main');
+  main.innerHTML = `<div class="view" id="v-${v}"></div>`;
+  Views[v]($('.view', main));
+  window.scrollTo(0, 0);
+  document.title = (NAV.find(n => n[0] === cur)?.[1] || 'Home') + ' · RECALL';
+}
+
+/* ---------- HOME ---------- */
+const HERO_ILL = `<svg class="ill" viewBox="0 0 420 320" role="img" aria-label="Documents transforming into flashcards">
+<defs><linearGradient id="hg" x1="0" x2="1"><stop offset="0" stop-color="#B9A7E8"/><stop offset="1" stop-color="#7561A8"/></linearGradient></defs>
+<g class="float"><rect x="22" y="60" width="128" height="164" rx="16" fill="#FFFDF7" stroke="#E2D9F5" stroke-width="2"/><rect x="40" y="82" width="70" height="9" rx="4.5" fill="#7561A8"/><g fill="#D9D0EE"><rect x="40" y="104" width="92" height="6" rx="3"/><rect x="40" y="118" width="84" height="6" rx="3"/><rect x="40" y="132" width="92" height="6" rx="3"/><rect x="40" y="146" width="60" height="6" rx="3"/></g><circle cx="44" cy="171" r="3.5" fill="#B9A7E8"/><rect x="52" y="168" width="64" height="6" rx="3" fill="#D9D0EE"/><circle cx="44" cy="185" r="3.5" fill="#B9A7E8"/><rect x="52" y="182" width="54" height="6" rx="3" fill="#D9D0EE"/><rect x="104" y="196" width="34" height="16" rx="5" fill="#F8D9C9"/><text x="121" y="208" font-size="9" font-weight="800" text-anchor="middle" fill="#9A4E2E" font-family="Inter">PDF</text></g>
+<g class="float d3"><rect x="40" y="236" width="88" height="56" rx="12" fill="#FFFDF7" stroke="#E2D9F5" stroke-width="2"/><rect x="54" y="250" width="44" height="6" rx="3" fill="#B9A7E8"/><rect x="54" y="263" width="60" height="5" rx="2.5" fill="#D9D0EE"/><rect x="54" y="274" width="50" height="5" rx="2.5" fill="#D9D0EE"/></g>
+<path d="M160 150 C 200 150, 205 120, 238 118" stroke="url(#hg)" stroke-width="3" fill="none" class="flowdash"/><path d="M160 170 C 205 172, 210 200, 238 204" stroke="url(#hg)" stroke-width="3" fill="none" class="flowdash"/>
+<g transform="translate(196 150)"><circle r="20" fill="#7561A8"/><path d="M0-9v18M-9 0h18M-6-6l12 12M6-6l-12 12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></g>
+<g class="float d2"><rect x="246" y="168" width="150" height="96" rx="16" fill="#D8EEE2"/><rect x="236" y="140" width="150" height="96" rx="16" fill="#F8EDC5"/><rect x="226" y="58" width="166" height="108" rx="18" fill="#FFFFFF" stroke="#E2D9F5" stroke-width="2"/><text x="246" y="84" font-size="11" font-weight="700" fill="#7561A8" font-family="Inter">Question</text><rect x="246" y="98" width="120" height="9" rx="4.5" fill="#302C3B" opacity=".85"/><rect x="246" y="114" width="86" height="9" rx="4.5" fill="#302C3B" opacity=".85"/><rect x="246" y="138" width="60" height="16" rx="8" fill="#EDE7FA"/><text x="276" y="150" font-size="9" font-weight="700" text-anchor="middle" fill="#7561A8" font-family="Inter">Definition</text></g>
+<circle cx="380" cy="40" r="8" fill="#F8D9C9"/><circle cx="200" cy="60" r="5" fill="#D8EEE2"/><circle cx="390" cy="290" r="6" fill="#B9A7E8"/></svg>`;
+function statsAll() {
+  const cards = Store.decks.flatMap(d => d.cards || []);
+  const q = Store.meta.quizzes || [];
+  return { decks: Store.decks.length, cards: cards.length, known: cards.filter(c => c.status === 'known').length, revise: cards.filter(c => c.status === 'revise' || c.status === 'almost').length, quizzes: q.length, avg: q.length ? Math.round(q.reduce((s, x) => s + x.pct, 0) / q.length) : null, best: q.length ? Math.max(...q.map(x => x.pct)) : null, sessions: (Store.meta.sessions || []).filter(s => s.reviewed > 0).length };
+}
+const Views = {};
+Views.home = el => {
+  const st = statsAll(), first = !Store.decks.length && !(Store.meta.quizzes || []).length;
+  const tiles = [['decks', st.decks, 'Study decks', 'var(--lilac)', 'var(--pur)'], ['study', st.cards, 'Flashcards generated', 'var(--yellow)', 'var(--yelInk)'], ['star', st.known, 'Flashcards mastered', 'var(--mint)', 'var(--mintInk)'], ['restart', st.revise, 'Need revision', 'var(--peach)', 'var(--peachInk)'], ['quiz', st.quizzes, 'Quizzes completed', 'var(--lilac)', 'var(--pur)'], ['target', st.avg == null ? '—' : st.avg + '%', 'Average quiz score', 'var(--mint)', 'var(--mintInk)']];
+  const m = Store.meta;
+  const list = (rows, emptyTxt) => rows.length ? rows.join('') : `<p class="muted small">${emptyTxt}</p>`;
+  const studied = [...(m.sessions || [])].filter(s => s.reviewed).sort((a, b) => b.date - a.date);
+  const seen = new Set(); const subj = studied.filter(s => { const k = s.deckId; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 5);
+  el.innerHTML = `
+  <section class="hero">
+    <div><div class="eyebrow">Your notes, turned into revision</div><h1>Your notes are about to become your next study session.</h1>
+    <p>Upload your lecture notes and automatically turn them into interactive flashcards, quizzes and revision sessions.</p>
+    <div class="row"><a class="btn" href="#upload">${ic('upload')}Upload Study Material</a><a class="btn ghost" href="#decks" style="background:var(--card)">${ic('decks')}Explore My Decks</a></div></div>
+    <div>${HERO_ILL}</div>
+  </section>
+  ${first ? `<section class="sec card pad empty" style="text-align:left">
+    <div class="row" style="align-items:flex-start;gap:24px"><div style="flex:1 1 320px"><h2 style="font-size:24px;margin-bottom:8px">Your study space is ready!</h2><p class="muted" style="margin:0 0 18px">Upload your first document and we'll turn it into something worth remembering.</p><a class="btn" href="#upload">${ic('upload')}Upload your first document</a></div><div style="flex:0 0 auto">${emptyIll}</div></div>
+    <div class="how"><div><span class="n">1</span><b>Upload notes</b><span class="muted small">PDF, Word, PowerPoint or text files — read right here in your browser.</span></div><div><span class="n">2</span><b>Review your cards</b><span class="muted small">Text rules find definitions, headings, lists and key terms. Edit anything.</span></div><div><span class="n">3</span><b>Study and quiz</b><span class="muted small">Flip cards, rate yourself, take quizzes and watch your progress grow.</span></div></div>
+  </section>` : ''}
+  <section class="sec"><h2>Your study at a glance</h2><div class="tiles">${tiles.map(t => `<div class="tile"><div class="ic" style="background:${t[3]};color:${t[4]}">${ic(t[0])}</div><b>${t[1]}</b><span>${t[2]}</span></div>`).join('')}</div></section>
+  <section class="sec"><h2>Recent activity</h2><div class="acts">
+    <div class="card pad"><h3>${ic('file')}Recently uploaded</h3>${list([...(m.uploads || [])].sort((a, b) => b.date - a.date).slice(0, 5).map(u => `<div class="li"><span>${esc(u.name)}</span><span class="muted">${fmtDate(u.date)}</span></div>`), 'No documents uploaded yet.')}</div>
+    <div class="card pad"><h3>${ic('decks')}Recently created decks</h3>${list([...Store.decks].sort((a, b) => b.created - a.created).slice(0, 5).map(d => `<div class="li"><span><a href="#deck" data-deck="${esc(d.id)}">${esc(d.title)}</a></span><span class="muted">${d.cards.length} cards</span></div>`), 'No decks yet.')}</div>
+    <div class="card pad"><h3>${ic('study')}Recently studied</h3>${list(subj.map(s => `<div class="li"><span>${esc(s.deckTitle)} <span class="muted">· ${esc(s.subject || '')}</span></span><span class="muted">${fmtDate(s.date)}</span></div>`), 'No study sessions yet.')}</div>
+    <div class="card pad"><h3>${ic('quiz')}Last quiz scores</h3>${list([...(m.quizzes || [])].sort((a, b) => b.date - a.date).slice(0, 5).map(q => `<div class="li"><span>${esc(q.deckTitle)}</span><span><b>${q.pct}%</b> <span class="muted">${fmtDate(q.date)}</span></span></div>`), 'No quizzes taken yet.')}</div>
+  </div></section>`;
+  $$('[data-deck]', el).forEach(a => a.onclick = e => { e.preventDefault(); S.deckId = a.dataset.deck; go('deck'); });
+};
+
+/* ---------- UPLOAD ---------- */
+const EXT = { pdf: 'pdf', docx: 'docx', pptx: 'pptx', txt: 'txt' };
+const MAX = 60 * 1048576;
+function addFiles(list) {
+  let rejected = [];
+  for (const f of list) {
+    const ext = (f.name.split('.').pop() || '').toLowerCase();
+    if (!EXT[ext]) { rejected.push(`${f.name}: ${ext === 'doc' || ext === 'ppt' ? 'old Office formats (.doc/.ppt) aren’t supported — save as .docx/.pptx' : 'unsupported format'}`); continue; }
+    if (f.size === 0) { rejected.push(`${f.name}: the file is empty`); continue; }
+    if (f.size > MAX) { rejected.push(`${f.name}: larger than 60 MB`); continue; }
+    if (S.files.some(x => x.file.name === f.name && x.file.size === f.size)) continue;
+    S.files.push({ id: uid(), file: f, kind: EXT[ext], status: 'ready', prog: 0, msg: 'Ready to process' });
+  }
+  if (rejected.length) modal(`<h3>Some files were skipped</h3><p class="muted">RECALL accepts PDF, Word (.docx), PowerPoint (.pptx) and plain text (.txt) files.</p><ul>${rejected.map(r => `<li class="small">${esc(r)}</li>`).join('')}</ul><div class="row" style="justify-content:flex-end"><button class="btn" data-close="ok">OK</button></div>`);
+  renderFiles();
+}
+function fileRow(f) {
+  const st = f.status === 'error' ? 'err' : f.status === 'done' ? 'ok' : '';
+  return `<div class="file card" data-id="${f.id}"><span class="fi ${f.kind}">${f.kind.toUpperCase()}</span><div><div class="nm">${esc(f.file.name)}</div><div class="st ${st}">${fmtSize(f.file.size)} · ${esc(f.msg)}</div>${f.status === 'reading' || f.status === 'extracting' || f.status === 'done' ? `<div class="bar"><i style="width:${Math.round(f.prog * 100)}%"></i></div>` : ''}</div>${S.processing ? '' : `<button class="btn ghost sm icon" data-rm="${f.id}" aria-label="Remove ${esc(f.file.name)}">${ic('x')}</button>`}</div>`;
+}
+function renderFiles() {
+  const box = $('#files'); if (!box) return;
+  box.innerHTML = S.files.map(fileRow).join('');
+  $$('[data-rm]', box).forEach(b => b.onclick = () => { S.files = S.files.filter(f => f.id !== b.dataset.rm); renderFiles(); });
+  const go_ = $('#genBtn'); if (go_) go_.disabled = !S.files.length || S.processing;
+  const cnt = $('#fileCount'); if (cnt) cnt.textContent = S.files.length ? `${S.files.length} file${S.files.length > 1 ? 's' : ''} selected` : '';
+}
+function updFile(f) { const row = $(`.file[data-id="${f.id}"]`); if (row) row.outerHTML = fileRow(f); }
+const GEN_OPTS = { count: [['auto', 'Balanced (recommended)'], ['10', '10'], ['20', '20'], ['30', '30'], ['50', '50'], ['all', 'As many as the material supports']], type: [['mixed', 'Mixed'], ['definition', 'Definitions'], ['concept', 'Concept questions'], ['cloze', 'Fill-in-the-blanks'], ['list', 'Lists & classifications']], difficulty: [['basic', 'Basic recall'], ['intermediate', 'Intermediate understanding'], ['advanced', 'Advanced revision']] };
+function genSettingsHTML(g) {
+  return `<div class="opts">${[['count', 'Number of flashcards'], ['type', 'Card types'], ['difficulty', 'Difficulty']].map(([k, l]) => `<div class="o"><span>${l}</span><div class="seg" role="group" aria-label="${l}">${GEN_OPTS[k].map(([v, t]) => `<button type="button" data-g="${k}" data-v="${v}" aria-pressed="${String(g[k]) === v}">${t}</button>`).join('')}</div></div>`).join('')}
+  <p class="muted small" style="margin:0">Difficulty changes the question format and which cards are picked (for example, basic adds hints, advanced asks you to name the term from its definition). It doesn't mean RECALL understands the material — it applies text rules.</p></div>`;
+}
+function bindGen(root, g, onChange) { $$('[data-g]', root).forEach(b => b.onclick = () => { g[b.dataset.g] = b.dataset.v; $$(`[data-g="${b.dataset.g}"]`, root).forEach(x => x.setAttribute('aria-pressed', x === b)); onChange && onChange(); }); }
+Views.upload = el => {
+  const tgt = S.uploadTarget && Store.deck(S.uploadTarget);
+  el.innerHTML = `<div class="ph"><div class="eyebrow">Upload</div><h1>${tgt ? 'Add flashcards to “' + esc(tgt.title) + '”' : 'Turn your notes into flashcards'}</h1><p>Add one or more documents. They're read and processed entirely inside your browser — nothing is uploaded anywhere.</p></div>
+  ${S.draft ? `<div class="notice info" style="margin-bottom:16px">${ic('info')}<div>You have generated flashcards waiting for review. <a href="#review">Continue reviewing</a> or upload new files to replace them.</div></div>` : ''}
+  ${tgt ? `<div class="notice info" style="margin-bottom:16px">${ic('info')}<div>New cards will be added to <b>${esc(tgt.title)}</b>. <a href="#upload" id="clearTgt">Create a new deck instead</a>.</div></div>` : ''}
+  <div id="upMain">
+  <label class="drop" id="drop" tabindex="0"><input type="file" id="fileIn" class="sr" multiple accept=".pdf,.docx,.pptx,.txt,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation">
+    <div class="big">${ic('upload')}</div><h2>Drop your study materials here</h2><p>Or <u>browse files from your device</u></p>
+    <div class="fmts"><span>PDF</span><span>Word .docx</span><span>PowerPoint .pptx</span><span>Text .txt</span></div><p class="small">Up to 60 MB per file · PDFs need selectable text (scanned pages can't be read)</p></label>
+  <div class="files" id="files"></div>
+  <details class="set card pad" style="margin-top:18px" id="genSet"><summary>Optional generation settings <span class="row muted small" style="gap:6px">Balanced mixed deck by default ${ic('chevron')}</span></summary>${genSettingsHTML(S.gen)}</details>
+  <div class="row between" style="margin-top:18px"><span class="muted small" id="fileCount"></span><button class="btn" id="genBtn" disabled>${ic('spark')}Generate flashcards</button></div>
+  </div>`;
+  const drop = $('#drop', el), inp = $('#fileIn', el);
+  inp.onchange = () => { addFiles(inp.files); inp.value = ''; };
+  drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inp.click(); } };
+  ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('drag'); }));
+  ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('drag'); }));
+  drop.addEventListener('drop', e => addFiles(e.dataTransfer.files));
+  bindGen(el, S.gen);
+  $('#genBtn', el).onclick = runProcessing;
+  const ct = $('#clearTgt', el); if (ct) ct.onclick = e => { e.preventDefault(); S.uploadTarget = null; route(); };
+  renderFiles();
+};
+const STAGES = ['Reading your document', 'Extracting text', 'Identifying important concepts', 'Generating flashcards', 'Preparing your study deck'];
+function readBuf(f, onProg) { return new Promise((res, rej) => { const r = new FileReader(); r.onprogress = e => e.lengthComputable && onProg(e.loaded / e.total); r.onload = () => res(r.result); r.onerror = () => rej(new Extract.UserError("The file couldn't be read from your device. It may have been moved or is locked by another app.")); r.readAsArrayBuffer(f); }); }
+async function runProcessing() {
+  if (S.processing || !S.files.length) return;
+  S.processing = true;
+  const box = $('#upMain');
+  box.innerHTML = `<div class="card pad"><h2 style="font-size:22px">Processing ${S.files.length} file${S.files.length > 1 ? 's' : ''}</h2><p class="muted small" id="pmsg" style="margin:6px 0 0">Everything happens on this device.</p><div class="stages">${STAGES.map((s, i) => `<div class="stage" id="stg${i}"><span class="dot">${i + 1}</span><div><b>${s}</b><small id="stm${i}">Waiting</small></div></div>`).join('')}</div><div class="files" id="files"></div></div>`;
+  renderFiles();
+  const stage = (i, state, msg) => { const e = $('#stg' + i); if (!e) return; e.className = 'stage ' + state; if (msg != null) $('#stm' + i).textContent = msg; const d = e.querySelector('.dot'); d.innerHTML = state === 'done' ? ic('check') : state === 'fail' ? ic('x') : String(i + 1); };
+  try {
+    // 1. read
+    stage(0, 'active', 'Opening files from your device…');
+    for (const f of S.files) {
+      f.status = 'reading'; f.msg = 'Reading…'; updFile(f);
+      try { f.buf = await readBuf(f.file, p => { f.prog = p * 0.3; updFile(f); }); f.prog = 0.3; f.msg = 'Read'; }
+      catch (e) { f.status = 'error'; f.msg = e.message; }
+      updFile(f);
+    }
+    const ok1 = S.files.filter(f => f.status !== 'error');
+    stage(0, ok1.length ? 'done' : 'fail', `${ok1.length} of ${S.files.length} file${S.files.length > 1 ? 's' : ''} read`);
+    // 2. extract
+    stage(1, 'active', 'Extracting headings, paragraphs, lists and slide titles…');
+    for (const f of ok1) {
+      f.status = 'extracting'; f.msg = f.kind === 'txt' ? 'Reading text…' : 'Loading reader…'; updFile(f);
+      try {
+        const r = await Extract.run(f.kind, f.buf, f.file.name, (p, m) => { f.prog = 0.3 + p * 0.7; f.msg = m; updFile(f); });
+        Object.assign(f, r); f.status = 'done'; f.prog = 1;
+        f.msg = `Extracted ${r.blocks.length} text blocks${r.units ? ` from ${r.units} ${r.unitLabel}` : ''}` + (r.notes.length ? ' · ' + r.notes.join(' ') : '');
+      } catch (e) { f.status = 'error'; f.msg = e.user ? e.message : 'Something went wrong reading this file. It may be corrupted or in an unusual format.'; if (!e.user) console.error(e); }
+      delete f.buf; updFile(f); await frame();
+    }
+    const ok = S.files.filter(f => f.status === 'done');
+    if (!ok.length) { stage(1, 'fail', 'No readable text could be extracted'); throw new Extract.UserError('None of the files could be processed. See the reason under each file above.'); }
+    stage(1, 'done', `${ok.reduce((n, f) => n + f.blocks.length, 0)} text blocks from ${ok.length} file${ok.length > 1 ? 's' : ''}`);
+    // 3. concepts
+    stage(2, 'active', 'Scanning for definitions, key terms and lists…'); await frame();
+    const blocks = ok.flatMap(f => f.blocks);
+    const terms = Engine.topTerms(blocks, 6);
+    stage(2, 'done', terms.length ? 'Key terms include: ' + terms.join(', ') : 'Few repeated terms found');
+    // 4. generate
+    stage(3, 'active', 'Applying definition, heading, list and keyword rules…'); await frame();
+    const res = Engine.generate(blocks, S.gen);
+    stage(3, res.cards.length ? 'done' : 'fail', `${res.cards.length} flashcards generated`);
+    // 5. prepare
+    stage(4, 'active', 'Building your review page…'); await frame();
+    const tgt = S.uploadTarget && Store.deck(S.uploadTarget);
+    const firstName = ok[0].file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+    S.draft = {
+      files: ok.map(f => ({ name: f.file.name, kind: f.kind, size: f.file.size, units: f.units, unitLabel: f.unitLabel, notes: f.notes })),
+      failed: S.files.filter(f => f.status === 'error').map(f => ({ name: f.file.name, msg: f.msg })),
+      blocks, gen: { ...S.gen }, res, targetId: tgt ? tgt.id : null,
+      cards: res.cards.map(c => ({ ...c, id: uid(), sel: true })),
+      title: tgt ? tgt.title : (ok.length > 1 ? firstName + ' & more' : firstName).slice(0, 80), subject: tgt ? tgt.subject : 'General Knowledge', description: tgt ? tgt.description : '', color: tgt ? tgt.color : COLORS[Store.decks.length % COLORS.length], icon: tgt ? tgt.icon : 'book'
+    };
+    stage(4, 'done', 'Ready');
+    await sleep(500);
+    S.files = []; S.processing = false;
+    go('review');
+  } catch (e) {
+    S.processing = false;
+    $('#pmsg').innerHTML = '';
+    box.insertAdjacentHTML('beforeend', `<div class="notice err" style="margin-top:16px">${ic('alert')}<div><b>We couldn't create flashcards.</b><br>${esc(e.user ? e.message : 'An unexpected error occurred while processing.')}<div class="row" style="margin-top:10px"><button class="btn sm" id="backUp">Back to upload</button></div></div></div>`);
+    S.files = S.files.filter(f => f.status !== 'error').map(f => ({ ...f, status: 'ready', prog: 0, msg: 'Ready to process' }));
+    $('#backUp').onclick = () => route();
+    if (!e.user) console.error(e);
+  }
+}
+
+/* ---------- REVIEW ---------- */
+function reviewCardHTML(c) {
+  return `<div class="rc card ${c.sel ? '' : 'off'}" data-id="${c.id}"><div class="hd"><input type="checkbox" class="chk" data-sel ${c.sel ? 'checked' : ''} aria-label="Include this card"><span class="badge t-${c.type}">${TYPE_NAME[c.type]}</span><span class="src" title="${esc((c.file ? c.file + ' · ' : '') + (c.src || ''))}">${esc(c.src || 'Added by you')}${c.method ? ' · ' + esc(c.method) : ''}</span><button class="btn ghost sm icon" data-del aria-label="Delete card">${ic('trash')}</button></div>
+  <div class="lbl">Question</div><textarea rows="2" data-f="q">${esc(c.q)}</textarea><div class="lbl">Answer</div><textarea rows="2" data-f="a">${esc(c.a)}</textarea></div>`;
+}
+function autoGrow(t) { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 320) + 'px'; }
+Views.review = el => {
+  const D = S.draft, r = D.res, sel = () => D.cards.filter(c => c.sel).length;
+  const uSum = {}; D.files.forEach(f => { if (f.units) uSum[f.unitLabel] = (uSum[f.unitLabel] || 0) + f.units; });
+  const units = Object.entries(uSum).map(([k, n]) => `${n} ${n === 1 ? k.replace(/s$/, '') : k}`);
+  const tgt = D.targetId && Store.deck(D.targetId);
+  const cnt = t => D.cards.filter(c => c.type === t).length;
+  el.innerHTML = `<div class="ph"><div class="eyebrow">Review & save</div><h1>Your flashcards are ready to review</h1><p>${D.files.map(f => esc(f.name)).join(', ')}</p></div>
+  <div class="tiles" id="rvStats"></div>
+  ${D.failed.length ? `<div class="notice err" style="margin-top:16px">${ic('alert')}<div><b>${D.failed.length} file${D.failed.length > 1 ? 's' : ''} couldn't be processed:</b>${D.failed.map(f => `<br>${esc(f.name)} — ${esc(f.msg)}`).join('')}</div></div>` : ''}
+  ${D.files.some(f => f.notes && f.notes.length) ? `<div class="notice" style="margin-top:16px">${ic('info')}<div>${D.files.filter(f => f.notes.length).map(f => esc(f.name) + ': ' + esc(f.notes.join(' '))).join('<br>')}</div></div>` : ''}
+  <div class="notice info" style="margin-top:16px">${ic('info')}<div>Your flashcards were generated from your uploaded material using automated text-processing rules. Review them for accuracy before studying.</div></div>
+  ${!D.cards.length ? `<div class="card pad empty" style="margin-top:16px">${emptyIll}<h3>No flashcards could be generated</h3><p>RECALL looks for definition sentences (“…is defined as…”, “…refers to…”), headings with content, bullet lists and repeated key terms. This material didn't contain enough of those patterns. Try different settings, or add your own cards below.</p></div>` : ''}
+  ${typeof r.requested === 'number' && D.cards.length < r.requested ? `<div class="notice" style="margin-top:16px">${ic('info')}<div>You asked for ${r.requested} cards; the material supported ${D.cards.length} good-quality cards with these settings.</div></div>` : ''}
+  <details class="set card pad" style="margin-top:16px"><summary>Regenerate with different settings <span class="muted">${ic('chevron')}</span></summary>${genSettingsHTML(D.gen)}<div class="row" style="margin-top:16px"><button class="btn soft" id="regen">${ic('restart')}Regenerate cards</button><span class="muted small">This replaces the current generated cards (your own added cards are kept).</span></div></details>
+  <div class="toolbar" style="margin-top:20px"><button class="btn ghost sm" id="selAll">${ic('check')}Select all</button><button class="btn ghost sm" id="selNone">Deselect all</button><button class="btn soft sm" id="approve">${ic('star')}Approve all</button><button class="btn soft sm" id="addCard">${ic('plus')}Add my own card</button></div>
+  <div class="rv-grid" id="rvGrid">${D.cards.map(reviewCardHTML).join('')}</div>
+  <section class="card pad" style="margin-top:20px"><h2 style="font-size:20px;margin-bottom:14px">${tgt ? 'Adding to an existing deck' : 'Deck details'}</h2>
+  ${tgt ? `<p class="muted">Selected cards will be added to <b>${esc(tgt.title)}</b> (${tgt.cards.length} cards now).</p>` : deckFormHTML(D)}</section>
+  <div class="sticky card"><span id="selInfo"></span><div class="row"><button class="btn ghost" id="discard">Discard</button><button class="btn" id="saveDeck">${ic('check')}${tgt ? 'Add to deck' : 'Save deck'}</button></div></div>`;
+  const grid = $('#rvGrid', el);
+  const refresh = () => {
+    const tiles = [['file', D.files.length, 'Documents'], ['book', units.length ? units.join(' · ') : '—', 'Pages / slides / sections'], ['study', D.cards.length, 'Flashcards generated'], ['tag', cnt('definition'), 'Definitions identified'], ['brain', cnt('concept'), 'Concept questions'], ['decks', cnt('list'), 'List-based questions'], ['edit', cnt('cloze'), 'Fill-in-the-blanks']];
+    $('#rvStats', el).innerHTML = tiles.map(t => `<div class="tile"><div class="ic" style="background:var(--lilac);color:var(--pur)">${ic(t[0])}</div><b style="font-size:${String(t[1]).length > 8 ? 17 : 28}px">${esc(t[1])}</b><span>${t[2]}</span></div>`).join('');
+    $('#selInfo', el).innerHTML = `<b>${sel()}</b> of ${D.cards.length} cards selected`;
+  };
+  const bindCard = node => {
+    const c = D.cards.find(x => x.id === node.dataset.id);
+    $('[data-sel]', node).onchange = e => { c.sel = e.target.checked; node.classList.toggle('off', !c.sel); refresh(); };
+    $('[data-del]', node).onclick = () => { D.cards = D.cards.filter(x => x !== c); node.remove(); refresh(); toast('Card deleted', 'trash'); };
+    $$('textarea', node).forEach(t => { autoGrow(t); t.oninput = () => { c[t.dataset.f] = t.value; autoGrow(t); node.classList.remove('bad'); }; });
+  };
+  $$('.rc', grid).forEach(bindCard);
+  refresh();
+  bindDeckForm(el, D);
+  bindGen(el, D.gen);
+  $('#regen', el).onclick = () => {
+    const mine = D.cards.filter(c => c.type === 'custom');
+    D.res = Engine.generate(D.blocks, D.gen); D.res.requested = isNaN(+D.gen.count) ? null : +D.gen.count;
+    D.cards = [...D.res.cards.map(c => ({ ...c, id: uid(), sel: true })), ...mine];
+    S.gen = { ...D.gen }; route(); toast(`Regenerated ${D.res.cards.length} cards`, 'restart');
+  };
+  $('#selAll', el).onclick = () => { D.cards.forEach(c => c.sel = true); $$('.rc', grid).forEach(n => { n.classList.remove('off'); $('[data-sel]', n).checked = true; }); refresh(); };
+  $('#selNone', el).onclick = () => { D.cards.forEach(c => c.sel = false); $$('.rc', grid).forEach(n => { n.classList.add('off'); $('[data-sel]', n).checked = false; }); refresh(); };
+  $('#approve', el).onclick = () => { $('#selAll', el).click(); toast('All cards approved — save when you’re ready', 'star'); };
+  $('#addCard', el).onclick = () => { const c = { id: uid(), q: '', a: '', type: 'custom', method: '', src: '', sel: true }; D.cards.push(c); grid.insertAdjacentHTML('beforeend', reviewCardHTML(c)); const n = grid.lastElementChild; bindCard(n); $('textarea', n).focus(); n.scrollIntoView({ behavior: 'smooth', block: 'center' }); refresh(); };
+  $('#discard', el).onclick = async () => { if (await confirmDlg('Discard these flashcards?', 'The generated cards haven’t been saved. This can’t be undone.', 'Discard')) { S.draft = null; go('upload'); } };
+  $('#saveDeck', el).onclick = async () => {
+    const chosen = D.cards.filter(c => c.sel);
+    if (!chosen.length) return toast('Select at least one card to save', 'alert');
+    const bad = chosen.filter(c => c.q.trim().length < 3 || c.a.trim().length < 1);
+    $$('.rc', grid).forEach(n => n.classList.toggle('bad', bad.some(b => b.id === n.dataset.id)));
+    if (bad.length) { $(`.rc[data-id="${bad[0].id}"]`, grid).scrollIntoView({ behavior: 'smooth', block: 'center' }); return toast(`${bad.length} selected card${bad.length > 1 ? 's have' : ' has'} an empty question or answer — fix or deselect ${bad.length > 1 ? 'them' : 'it'}`, 'alert'); }
+    const now = Date.now();
+    const cards = chosen.map(c => ({ id: uid(), q: c.q.trim(), a: c.a.trim(), type: c.type, method: c.method || '', src: c.src || '', file: c.file || '', term: c.term || '', status: 'new', reviews: 0, created: now }));
+    let deck = D.targetId && Store.deck(D.targetId);
+    if (deck) { deck.cards.push(...cards); deck.sources = [...(deck.sources || []), ...D.files.map(f => f.name)]; }
+    else {
+      if (!D.title.trim()) { $('#dTitle', el)?.focus(); return toast('Give your deck a title', 'alert'); }
+      deck = { id: uid(), title: D.title.trim(), subject: D.subject, description: D.description.trim(), color: D.color, icon: D.icon, created: now, lastStudied: null, sources: D.files.map(f => f.name), cards };
+    }
+    await Store.saveDeck(deck);
+    Store.meta.uploads = [...(Store.meta.uploads || []), ...D.files.map(f => ({ id: uid(), name: f.name, size: f.size, kind: f.kind, date: now, deckId: deck.id, cards: cards.length }))].slice(-100);
+    Store.saveMeta();
+    S.draft = null; S.uploadTarget = null; S.deckId = deck.id;
+    toast(`Saved ${cards.length} cards to “${deck.title}”`);
+    go('deck');
+  };
+};
+function deckFormHTML(D) {
+  return `<div class="form2"><label class="f">Deck title<input type="text" id="dTitle" value="${esc(D.title)}" maxlength="100"></label>
+  <label class="f">Subject<select id="dSubj">${allCats().map(c => `<option ${c === D.subject ? 'selected' : ''}>${esc(c)}</option>`).join('')}<option value="__new">+ New category…</option></select></label></div>
+  <label class="f" style="margin-top:14px">Description<textarea id="dDesc" rows="2" maxlength="300" placeholder="What's this deck about?">${esc(D.description || '')}</textarea></label>
+  <div class="form2" style="margin-top:14px"><div class="f"><span style="font-weight:600;font-size:14px">Colour</span><div class="swatches" id="dCol">${COLORS.map(c => `<button type="button" style="background:${c}" data-c="${c}" aria-label="Colour ${c}" aria-pressed="${c === D.color}"></button>`).join('')}</div></div>
+  <div class="f"><span style="font-weight:600;font-size:14px">Icon</span><div class="swatches icons" id="dIc">${DICONS.map(i => `<button type="button" data-i="${i}" aria-label="${i} icon" aria-pressed="${i === D.icon}">${ic(i)}</button>`).join('')}</div></div></div>`;
+}
+function bindDeckForm(el, D, onSave) {
+  const t = $('#dTitle', el); if (!t) return;
+  const save = () => onSave && onSave();
+  t.oninput = () => { D.title = t.value; }; t.onchange = save;
+  $('#dDesc', el).oninput = e => { D.description = e.target.value; }; $('#dDesc', el).onchange = save;
+  const sub = $('#dSubj', el);
+  sub.onchange = async () => {
+    if (sub.value === '__new') {
+      const name = await askText('New category', 'Category name', '');
+      if (name) { addCategory(name); D.subject = name; sub.insertAdjacentHTML('afterbegin', `<option selected>${esc(name)}</option>`); sub.value = name; }
+      else sub.value = D.subject;
+    } else D.subject = sub.value;
+    save();
+  };
+  $$('#dCol button', el).forEach(b => b.onclick = () => { D.color = b.dataset.c; $$('#dCol button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); save(); });
+  $$('#dIc button', el).forEach(b => b.onclick = () => { D.icon = b.dataset.i; $$('#dIc button', el).forEach(x => x.setAttribute('aria-pressed', x === b)); save(); });
+}
+function askText(title, label, val) {
+  return modal(`<h3>${esc(title)}</h3><form id="askF"><label class="f">${esc(label)}<input type="text" id="askI" value="${esc(val)}" maxlength="60" autofocus></label><div class="row" style="justify-content:flex-end;margin-top:18px"><button type="button" class="btn ghost" data-close="null">Cancel</button><button class="btn" type="submit">Save</button></div></form>`, (box, close) => { $('#askF', box).onsubmit = e => { e.preventDefault(); const v = $('#askI', box).value.trim(); close(v || null); }; });
+}
+function addCategory(name) { name = name.trim(); if (!name) return; if (!allCats().some(c => c.toLowerCase() === name.toLowerCase())) { Store.meta.categories = [...(Store.meta.categories || []), name]; Store.saveMeta(); } }
+
+/* ===== RECALL app: decks, study, quiz, progress, focus, settings ===== */
+/* ---------- MY DECKS ---------- */
+const DF = { q: '', cat: 'All' };
+function deckCardHTML(d) {
+  const s = deckStats(d);
+  return `<article class="deck card" data-id="${esc(d.id)}"><div class="band" style="background:${esc(d.color || COLORS[0])}">${deckIcon(d)}<div><h3>${esc(d.title)}</h3><span class="badge">${esc(d.subject || 'General Knowledge')}</span></div></div>
+  <div class="bd"><p class="desc" style="margin:0">${esc(d.description || 'No description yet.')}</p>
+  <div><div class="meta"><span><b>${s.n}</b> flashcards</span><span><b>${s.pct}%</b> mastered</span></div><div class="bar" style="margin-top:8px"><i data-w="${s.pct}"></i></div></div>
+  <div class="meta"><span>Last studied: ${fmtDate(d.lastStudied)}</span></div>
+  <div class="acts2"><button class="btn sm" data-a="study" ${s.n ? '' : 'disabled'}>${ic('study')}Study</button><button class="btn soft sm" data-a="quiz" ${s.n ? '' : 'disabled'}>${ic('quiz')}Quiz</button><button class="btn ghost sm" data-a="open">${ic('open')}Open</button></div></div>
+  <div class="tools"><button class="btn ghost sm icon" data-a="edit" aria-label="Edit deck" title="Edit deck">${ic('edit')}</button><button class="btn ghost sm icon" data-a="add" aria-label="Add more flashcards" title="Add more flashcards">${ic('plus')}</button><button class="btn ghost sm icon" data-a="dup" aria-label="Duplicate deck" title="Duplicate deck">${ic('copy')}</button><button class="btn ghost sm icon" data-a="del" aria-label="Delete deck" title="Delete deck">${ic('trash')}</button></div></article>`;
+}
+async function deckAction(a, id) {
+  const d = Store.deck(id); if (!d) return;
+  if (a === 'open' || a === 'edit') { S.deckId = id; S.editDeck = a === 'edit'; go('deck'); }
+  if (a === 'study') { startStudy(id, 'all'); go('study'); }
+  if (a === 'quiz') { S.quiz = { phase: 'setup', deckId: id }; go('quizzes'); }
+  if (a === 'add') { S.uploadTarget = id; go('upload'); }
+  if (a === 'dup') {
+    const c = JSON.parse(JSON.stringify(d)); c.id = uid(); c.title = d.title + ' (copy)'; c.created = Date.now(); c.lastStudied = null; c.cards.forEach(x => { x.id = uid(); x.status = 'new'; x.reviews = 0; });
+    await Store.saveDeck(c); toast('Deck duplicated', 'copy'); route();
+  }
+  if (a === 'del') {
+    if (await confirmDlg('Delete this deck?', `“${esc(d.title)}” and its ${d.cards.length} flashcards will be permanently deleted. Your past quiz and session history stays in your progress stats.`, 'Delete deck')) { await Store.deleteDeck(id); toast('Deck deleted', 'trash'); if (S.view === 'deck') go('decks'); else route(); }
+  }
+}
+Views.decks = el => {
+  const cats = ['All', ...allCats().filter(c => Store.decks.some(d => d.subject === c) || (Store.meta.categories || []).includes(c))];
+  el.innerHTML = `<div class="ph row between" style="align-items:flex-end"><div><div class="eyebrow">My Study Decks</div><h1>Your flashcard collections</h1><p>${Store.decks.length} deck${Store.decks.length === 1 ? '' : 's'} · ${Store.decks.reduce((n, d) => n + d.cards.length, 0)} cards</p></div><div class="row"><button class="btn ghost" id="newDeck">${ic('plus')}Empty deck</button><a class="btn" href="#upload">${ic('upload')}Upload notes</a></div></div>
+  ${Store.decks.length ? `<div class="toolbar"><div class="search">${ic('search')}<input type="search" id="dq" placeholder="Search decks and cards" value="${esc(DF.q)}" aria-label="Search decks"></div><button class="btn ghost sm" id="newCat">${ic('tag')}New category</button></div>
+  <div class="cats" role="group" aria-label="Filter by category">${cats.map(c => `<button class="chip" data-cat="${esc(c)}" aria-pressed="${c === DF.cat}">${esc(c)}</button>`).join('')}</div><div class="decks" id="dgrid"></div>`
+      : `<div class="card pad empty">${emptyIll}<h3>No decks yet</h3><p>Upload lecture notes and RECALL will build your first deck — or start an empty deck and write your own cards.</p><a class="btn" href="#upload">${ic('upload')}Upload notes</a></div>`}`;
+  const draw = () => {
+    const q = DF.q.toLowerCase();
+    const list = Store.decks.filter(d => (DF.cat === 'All' || d.subject === DF.cat) && (!q || (d.title + ' ' + d.description + ' ' + d.subject).toLowerCase().includes(q) || d.cards.some(c => (c.q + ' ' + c.a).toLowerCase().includes(q))));
+    const g = $('#dgrid', el); if (!g) return;
+    g.innerHTML = list.length ? list.map(deckCardHTML).join('') : `<div class="card pad empty" style="grid-column:1/-1"><h3>No matching decks</h3><p>Try another search or category.</p></div>`;
+    $$('[data-a]', g).forEach(b => b.onclick = () => deckAction(b.dataset.a, b.closest('.deck').dataset.id));
+    animateBars(g);
+  };
+  draw();
+  const dq = $('#dq', el); if (dq) dq.oninput = () => { DF.q = dq.value; draw(); };
+  $$('[data-cat]', el).forEach(b => b.onclick = () => { DF.cat = b.dataset.cat; $$('[data-cat]', el).forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
+  const nc = $('#newCat', el); if (nc) nc.onclick = async () => { const n = await askText('New category', 'Category name', ''); if (n) { addCategory(n); DF.cat = n; route(); toast(`Category “${n}” created`); } };
+  $('#newDeck', el).onclick = async () => {
+    const t = await askText('New empty deck', 'Deck title', ''); if (!t) return;
+    const d = { id: uid(), title: t, subject: DF.cat !== 'All' ? DF.cat : 'General Knowledge', description: '', color: COLORS[Store.decks.length % COLORS.length], icon: 'book', created: Date.now(), lastStudied: null, sources: [], cards: [] };
+    await Store.saveDeck(d); S.deckId = d.id; S.editDeck = true; go('deck');
+  };
+};
+
+/* ---------- DECK DETAIL ---------- */
+const CF = { status: 'all', q: '' };
+Views.deck = el => {
+  const d = Store.deck(S.deckId), s = deckStats(d);
+  el.innerHTML = `<a href="#decks" class="small" style="display:inline-flex;gap:4px;align-items:center;margin-bottom:12px;text-decoration:none">${ic('left')}<span>All decks</span></a>
+  <div class="dhead" style="background:${esc(d.color)}">${deckIcon(d)}<div style="flex:1 1 260px"><h1>${esc(d.title)}</h1><p>${esc(d.subject)}${d.description ? ' · ' + esc(d.description) : ''}</p></div>
+  <div class="row"><button class="btn" data-a="study" ${s.n ? '' : 'disabled'}>${ic('study')}Study</button><button class="btn soft" data-a="quiz" style="background:rgba(255,255,255,.75);color:#302C3B" ${s.n ? '' : 'disabled'}>${ic('quiz')}Quiz</button></div></div>
+  <div class="tiles" style="margin-top:16px">${[['Cards', s.n, 'var(--lilac)'], ['Mastered', s.known, 'var(--mint)'], ['Almost there', s.almost, 'var(--yellow)'], ['Needs revision', s.revise, 'var(--peach)'], ['Not reviewed', s.fresh, 'var(--line)']].map(t => `<div class="tile" style="border-top:5px solid ${t[2]}"><b>${t[1]}</b><span>${t[0]}</span></div>`).join('')}</div>
+  <div class="toolbar" style="margin-top:18px"><button class="btn ghost sm" id="editD">${ic('edit')}Edit details</button><button class="btn ghost sm" data-a="add">${ic('upload')}Add flashcards from notes</button><button class="btn ghost sm" id="addOne">${ic('plus')}Write a card</button><button class="btn ghost sm" data-a="dup">${ic('copy')}Duplicate</button><button class="btn ghost sm" data-a="del">${ic('trash')}Delete</button></div>
+  <section class="card pad" id="editBox" ${S.editDeck ? '' : 'hidden'} style="margin-bottom:16px"><h2 style="font-size:19px;margin-bottom:14px">Deck details</h2>${deckFormHTML(d)}<div class="row" style="margin-top:14px"><button class="btn sm" id="doneEdit">${ic('check')}Done</button><span class="muted small">Changes save automatically.</span></div></section>
+  <div class="toolbar"><div class="search">${ic('search')}<input type="search" id="cq" placeholder="Search cards" value="${esc(CF.q)}" aria-label="Search cards"></div><div class="seg" role="group" aria-label="Filter cards">${[['all', 'All'], ['new', 'Not reviewed'], ['known', 'Mastered'], ['almost', 'Almost'], ['revise', 'Revise']].map(([k, t]) => `<button data-cf="${k}" aria-pressed="${CF.status === k}">${t}</button>`).join('')}</div></div>
+  <div class="clist" id="clist"></div>`;
+  S.editDeck = false;
+  $$('[data-a]', el).forEach(b => b.onclick = () => deckAction(b.dataset.a, d.id));
+  $('#editD', el).onclick = () => { const b = $('#editBox', el); b.hidden = !b.hidden; if (!b.hidden) $('#dTitle', el).focus(); };
+  $('#doneEdit', el).onclick = () => route();
+  bindDeckForm(el, d, () => { if (!d.title.trim()) d.title = 'Untitled deck'; Store.saveDeck(d); });
+  const draw = () => {
+    const q = CF.q.toLowerCase();
+    const list = d.cards.filter(c => (CF.status === 'all' || (c.status || 'new') === CF.status) && (!q || (c.q + ' ' + c.a).toLowerCase().includes(q)));
+    $('#clist', el).innerHTML = list.length ? list.map(c => `<div class="crow card" data-id="${c.id}"><div><div class="q">${esc(c.q)}</div><div class="src">${esc(c.src || '')}${c.file ? ' · ' + esc(c.file) : ''}</div></div><div class="a">${esc(c.a)}</div><div class="x"><span class="badge s-${c.status || 'new'}">${STATUS_NAME[c.status || 'new']}</span><button class="btn ghost sm icon" data-e aria-label="Edit card">${ic('edit')}</button><button class="btn ghost sm icon" data-d aria-label="Delete card">${ic('trash')}</button></div></div>`).join('')
+      : `<div class="card pad empty"><h3>${d.cards.length ? 'No cards match' : 'This deck is empty'}</h3><p>${d.cards.length ? 'Try a different filter.' : 'Add flashcards from your notes or write your own.'}</p></div>`;
+    $$('.crow', el).forEach(row => {
+      const c = d.cards.find(x => x.id === row.dataset.id);
+      $('[data-d]', row).onclick = async () => { if (await confirmDlg('Delete this card?', esc(c.q), 'Delete')) { d.cards = d.cards.filter(x => x !== c); await Store.saveDeck(d); route(); toast('Card deleted', 'trash'); } };
+      $('[data-e]', row).onclick = () => editRow(row, c);
+    });
+  };
+  const editRow = (row, c) => {
+    row.innerHTML = `<label class="f">Question<textarea rows="2" data-f="q">${esc(c.q)}</textarea></label><label class="f">Answer<textarea rows="2" data-f="a">${esc(c.a)}</textarea></label><div class="x"><button class="btn sm" data-s>${ic('check')}Save</button><button class="btn ghost sm" data-c>Cancel</button></div>`;
+    $$('textarea', row).forEach(autoGrow); $('textarea', row).focus();
+    $('[data-c]', row).onclick = () => { if (!c.q && !c.a) d.cards = d.cards.filter(x => x !== c); draw(); };
+    $('[data-s]', row).onclick = async () => { const q = $('[data-f=q]', row).value.trim(), a = $('[data-f=a]', row).value.trim(); if (q.length < 3 || !a) return toast('Both question and answer are needed', 'alert'); c.q = q; c.a = a; await Store.saveDeck(d); draw(); toast('Card saved'); };
+  };
+  draw();
+  $('#cq', el).oninput = e => { CF.q = e.target.value; draw(); };
+  $$('[data-cf]', el).forEach(b => b.onclick = () => { CF.status = b.dataset.cf; $$('[data-cf]', el).forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
+  $('#addOne', el).onclick = () => { CF.status = 'all'; CF.q = ''; const c = { id: uid(), q: '', a: '', type: 'custom', method: '', src: '', status: 'new', reviews: 0, created: Date.now() }; d.cards.unshift(c); draw(); editRow($(`.crow[data-id="${c.id}"]`, el), c); };
+};
+
+/* ---------- STUDY ---------- */
+function startStudy(deckId, mode = 'all', ids = null, shuffle = false) {
+  const d = Store.deck(deckId); if (!d) return;
+  let cards = d.cards;
+  if (ids) cards = cards.filter(c => ids.includes(c.id));
+  else if (mode === 'difficult') cards = cards.filter(c => c.status === 'revise' || c.status === 'almost');
+  else if (mode === 'new') cards = cards.filter(c => !c.status || c.status === 'new');
+  let order = cards.map(c => c.id); if (shuffle) order = shuffleArr(order);
+  S.study = { deckId, mode: ids ? 'missed' : mode, order, i: 0, flipped: false, ratings: {}, sessionId: uid(), started: Date.now(), shuffled: shuffle, done: false };
+}
+function recordSession() {
+  const st = S.study, d = Store.deck(st.deckId), r = Object.values(st.ratings);
+  if (!r.length) return;
+  const rec = { id: st.sessionId, deckId: d.id, deckTitle: d.title, subject: d.subject, date: st.started, end: Date.now(), reviewed: r.length, known: r.filter(x => x === 'known').length, almost: r.filter(x => x === 'almost').length, revise: r.filter(x => x === 'revise').length, total: st.order.length };
+  const arr = Store.meta.sessions || (Store.meta.sessions = []);
+  const i = arr.findIndex(x => x.id === rec.id); if (i >= 0) arr[i] = rec; else arr.push(rec);
+  Store.saveMeta();
+}
+function deckPicker(el, title, sub, onPick) {
+  const decks = Store.decks.filter(d => d.cards.length);
+  el.innerHTML = `<div class="ph"><div class="eyebrow">${esc(title)}</div><h1>${esc(sub)}</h1></div>${decks.length ? `<div class="pickgrid">${decks.map(d => { const s = deckStats(d); return `<button class="pick" data-id="${esc(d.id)}">${deckIcon(d)}<span><b>${esc(d.title)}</b><small>${s.n} cards · ${s.pct}% mastered · ${s.revise + s.almost} to revise</small></span></button>`; }).join('')}</div>` : `<div class="card pad empty">${emptyIll}<h3>No flashcards to use yet</h3><p>Upload your notes to generate your first deck.</p><a class="btn" href="#upload">${ic('upload')}Upload notes</a></div>`}`;
+  $$('.pick', el).forEach(b => b.onclick = () => onPick(b.dataset.id));
+}
+Views.study = el => {
+  if (!S.study || !Store.deck(S.study.deckId)) return deckPicker(el, 'Study', 'Choose a deck to study', id => { startStudy(id, 'all'); route(); });
+  const st = S.study, d = Store.deck(st.deckId);
+  if (st.done) return studySummary(el);
+  const counts = { all: d.cards.length, difficult: d.cards.filter(c => c.status === 'revise' || c.status === 'almost').length, new: d.cards.filter(c => !c.status || c.status === 'new').length };
+  el.innerHTML = `<div class="studywrap"><div class="row between"><div><div class="eyebrow">Studying</div><h1 style="font-size:clamp(24px,3vw,32px)">${esc(d.title)}</h1></div><button class="btn ghost sm" id="chDeck">Change deck</button></div>
+  <div class="row" style="margin-top:14px"><div class="seg" role="group" aria-label="Which cards">${[['all', 'All cards'], ['difficult', 'Difficult'], ['new', 'Unreviewed']].map(([k, t]) => `<button data-m="${k}" aria-pressed="${st.mode === k}">${t} (${counts[k]})</button>`).join('')}${st.mode === 'missed' ? `<button aria-pressed="true">Missed cards (${st.order.length})</button>` : ''}</div></div>
+  <div id="stage"></div></div>`;
+  $('#chDeck', el).onclick = () => { S.study = null; route(); };
+  $$('[data-m]', el).forEach(b => b.onclick = () => { startStudy(d.id, b.dataset.m, null, st.shuffled); route(); });
+  drawCard();
+};
+function drawCard() {
+  const box = $('#stage'); if (!box) return;
+  const st = S.study, d = Store.deck(st.deckId);
+  if (!st.order.length) {
+    box.innerHTML = `<div class="card pad empty" style="margin-top:18px">${emptyIll}<h3>${st.mode === 'difficult' ? 'No difficult cards right now' : st.mode === 'new' ? 'You’ve reviewed every card' : 'Nothing to study here'}</h3><p>${st.mode === 'difficult' ? 'Cards you mark “Almost there” or “Need to revise” will appear here.' : 'Try studying all cards instead.'}</p><button class="btn" id="allB">Study all cards</button></div>`;
+    $('#allB').onclick = () => { startStudy(d.id, 'all'); route(); }; return;
+  }
+  const c = d.cards.find(x => x.id === st.order[st.i]);
+  if (!c) { st.order.splice(st.i, 1); st.i = Math.min(st.i, st.order.length - 1); return drawCard(); }
+  const r = st.ratings[c.id], done = Object.keys(st.ratings).length;
+  box.innerHTML = `<div class="qtop" style="margin-top:18px"><span>Card <b>${st.i + 1}</b> of ${st.order.length}</span><span>${done} reviewed · ${pct(done, st.order.length)}%</span></div><div class="bar" style="margin-top:8px"><i data-w="${pct(done, st.order.length)}"></i></div>
+  <div class="scene"><div class="fc ${st.flipped ? 'flipped' : ''} ${r ? 'r-' + r : ''}" id="fc" role="button" tabindex="0" aria-label="Flashcard. ${st.flipped ? 'Showing answer' : 'Showing question'}. Press space to flip.">
+   <div class="face front"><span class="lab">Question · <span class="badge t-${c.type}" style="font-size:11.5px">${TYPE_NAME[c.type] || 'Card'}</span></span><div class="txt">${esc(c.q)}</div>${Prefs.get('showSource') && c.src ? `<span class="src">${esc(c.src)}</span>` : ''}</div>
+   <div class="face back"><span class="lab">Answer</span><div class="txt ${c.a.includes('\n') ? 'list' : ''}">${esc(c.a)}</div>${Prefs.get('showSource') && c.src ? `<span class="src">${esc(c.src)}${c.file ? ' · ' + esc(c.file) : ''}</span>` : ''}</div></div></div>
+  <div id="rateBox">${rateBoxHTML(st.flipped, r)}</div>
+  <div class="ctrl"><div class="row"><button class="btn ghost sm" id="prv" ${st.i ? '' : 'disabled'}>${ic('left')}Previous</button><button class="btn ghost sm" id="nxt">${st.i < st.order.length - 1 ? 'Next' : 'Finish'}${ic('right')}</button></div><div class="row"><button class="btn ghost sm" id="shf">${ic('shuffle')}Shuffle</button><button class="btn ghost sm" id="rst">${ic('restart')}Restart</button><button class="btn soft sm" id="fin">End session</button></div></div>
+  <p class="muted small" style="text-align:center;margin-top:14px">Keyboard: Space flip · ← → move · 1 2 3 rate · S shuffle</p>`;
+  animateBars(box);
+  $('#fc').onclick = flip;
+  $('#fc').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); flip(); } };
+  bindRate();
+  $('#prv').onclick = () => move(-1); $('#nxt').onclick = () => move(1);
+  $('#shf').onclick = doShuffle; $('#rst').onclick = () => { startStudy(st.deckId, st.mode === 'missed' ? 'all' : st.mode, null, st.shuffled); route(); toast('Session restarted', 'restart'); };
+  $('#fin').onclick = finishStudy;
+}
+function rateBoxHTML(flipped, r) { return flipped ? `<div class="rate"><button class="k" data-r="known" aria-pressed="${r === 'known'}">${ic('check')}I know this <kbd>1</kbd></button><button class="m" data-r="almost" aria-pressed="${r === 'almost'}">${ic('spark')}Almost there <kbd>2</kbd></button><button class="r" data-r="revise" aria-pressed="${r === 'revise'}">${ic('restart')}Need to revise <kbd>3</kbd></button></div>` : `<div class="hint">Click the card or press Space to reveal the answer</div>`; }
+function bindRate() { $$('#rateBox [data-r]').forEach(b => b.onclick = () => rate(b.dataset.r)); }
+function flip() { const st = S.study; st.flipped = !st.flipped; const fc = $('#fc'); fc.classList.toggle('flipped', st.flipped); fc.setAttribute('aria-label', `Flashcard. ${st.flipped ? 'Showing answer' : 'Showing question'}. Press space to flip.`); $('#rateBox').innerHTML = rateBoxHTML(st.flipped, st.ratings[st.order[st.i]]); bindRate(); }
+function move(n) { const st = S.study; if (st.i + n >= st.order.length) return finishStudy(); st.i = Math.max(0, st.i + n); st.flipped = false; drawCard(); }
+function doShuffle() { const st = S.study; const cur = st.order[st.i]; st.order = shuffleArr(st.order); st.i = 0; st.shuffled = true; st.flipped = false; drawCard(); toast('Deck shuffled', 'shuffle'); }
+let cheerN = 0;
+function rate(r) {
+  const st = S.study, d = Store.deck(st.deckId), c = d.cards.find(x => x.id === st.order[st.i]); if (!c) return;
+  const first = !st.ratings[c.id];
+  st.ratings[c.id] = r; c.status = r; c.reviews = (c.reviews || 0) + 1; c.lastReviewed = Date.now(); d.lastStudied = Date.now();
+  Store.saveDeck(d); recordSession();
+  $('#fc').className = 'fc flipped r-' + r;
+  $$('[data-r]').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === r));
+  if (first && ++cheerN % 7 === 0) toast(CHEERS[(cheerN / 7 | 0) % CHEERS.length], 'star');
+  if (Prefs.get('autoAdvance')) setTimeout(() => { if (S.study === st && !st.done && st.order[st.i] === c.id) move(1); }, 450);
+  else drawCard();
+}
+function finishStudy() { const st = S.study; st.done = true; recordSession(); if (Object.keys(st.ratings).length) confetti(); route(); }
+function studySummary(el) {
+  const st = S.study, d = Store.deck(st.deckId), r = Object.entries(st.ratings);
+  const known = r.filter(x => x[1] === 'known').length, rev = r.filter(x => x[1] !== 'known').length, missed = r.filter(x => x[1] !== 'known').map(x => x[0]);
+  el.innerHTML = `<div class="studywrap"><div class="card pad" style="text-align:center;padding:clamp(24px,5vw,44px)"><div style="width:72px;height:72px;border-radius:22px;background:var(--mint);color:var(--mintInk);display:grid;place-items:center;margin:0 auto 14px">${ic('star')}</div>
+  <h1 style="font-size:clamp(26px,3.4vw,34px)">${r.length ? 'Your revision session is complete. Well done!' : 'Session ended'}</h1><p class="muted">${esc(d.title)}${r.length ? ' · ' + (rev ? 'Those difficult cards won’t stand a chance next time.' : 'Look at you making progress!') : ' · You didn’t rate any cards this time.'}</p>
+  <div class="sumgrid"><div><b>${r.length}</b><span>Cards reviewed</span></div><div><b style="color:var(--mintInk)">${known}</b><span>Cards mastered</span></div><div><b style="color:var(--peachInk)">${rev}</b><span>Need revision</span></div><div><b>${pct(r.length, st.order.length)}%</b><span>Session completed</span></div></div>
+  <div class="row" style="justify-content:center">${missed.length ? `<button class="btn" id="rep">${ic('restart')}Repeat missed cards (${missed.length})</button>` : ''}<button class="btn soft" id="again">${ic('study')}Study again</button><button class="btn ghost" id="toQuiz">${ic('quiz')}Take a quiz</button><a class="btn ghost" href="#decks">Back to decks</a></div></div></div>`;
+  const rep = $('#rep', el); if (rep) rep.onclick = () => { startStudy(d.id, 'missed', missed, true); route(); };
+  $('#again', el).onclick = () => { startStudy(d.id, 'all'); route(); };
+  $('#toQuiz', el).onclick = () => { S.quiz = { phase: 'setup', deckId: d.id }; go('quizzes'); };
+}
+document.addEventListener('keydown', e => {
+  if ($('#modal').classList.contains('on') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (S.view === 'study' && S.study && !S.study.done && $('#fc')) {
+    const k = e.key;
+    if (k === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); flip(); }
+    else if (k === 'ArrowRight') move(1); else if (k === 'ArrowLeft' && S.study.i) move(-1);
+    else if (S.study.flipped && ['1', '2', '3'].includes(k)) rate(['known', 'almost', 'revise'][+k - 1]);
+    else if (k.toLowerCase() === 's') doShuffle();
+  }
+  if (S.view === 'quizzes' && S.quiz && S.quiz.phase === 'run') {
+    const q = S.quiz.qs[S.quiz.i];
+    if (S.quiz.answered && (e.key === 'Enter' || e.key === 'ArrowRight') && e.target.tagName !== 'BUTTON') { e.preventDefault(); $('#qNext')?.click(); }
+    else if (!S.quiz.answered && q.fmt !== 'fill' && /^[1-6]$/.test(e.key)) $$('.qopt')[+e.key - 1]?.click();
+  }
+});
+
+/* ---------- QUIZ ---------- */
+const nrm = s => (s || '').toLowerCase().replace(/^(the|a|an)\s+/, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+function lev(a, b) { const m = a.length, n = b.length; if (!m) return n; if (!n) return m; let p = Array.from({ length: n + 1 }, (_, i) => i); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; }
+function buildQuiz(deck, n, formats, shuffle) {
+  const valid = deck.cards.filter(c => c.q && c.a);
+  let pool = shuffle ? shuffleArr(valid) : [...valid];
+  pool = pool.slice(0, n === 'all' ? pool.length : +n);
+  const answers = valid.map(c => ({ id: c.id, a: c.a, k: nrm(c.a), type: c.type, len: c.a.length }));
+  const fmts = ['mc', 'tf', 'fill'].filter(f => formats[f]);
+  const qs = [];
+  pool.forEach((c, i) => {
+    const order = [...fmts.slice(i % fmts.length), ...fmts.slice(0, i % fmts.length)];
+    const ck = nrm(c.a);
+    for (const f of order) {
+      if (f === 'mc') {
+        const seen = new Set([ck]);
+        const ds = answers.filter(x => x.id !== c.id && x.k && !seen.has(x.k)).sort((x, y) => (x.type === c.type ? 0 : 1) - (y.type === c.type ? 0 : 1) || Math.abs(x.len - c.a.length) - Math.abs(y.len - c.a.length) || Math.random() - .5);
+        const pick = []; for (const x of ds) { if (seen.has(x.k)) continue; seen.add(x.k); pick.push(x.a); if (pick.length === 3) break; }
+        if (pick.length < 2) continue; // not enough distinct alternatives for a valid multiple-choice question
+        const opts = shuffleArr([c.a, ...pick]);
+        qs.push({ cardId: c.id, fmt: 'mc', prompt: c.q, options: opts, correct: opts.indexOf(c.a), answer: c.a }); return;
+      }
+      if (f === 'tf') {
+        let others = answers.filter(x => x.id !== c.id && x.k && x.k !== ck);
+        const same = others.filter(x => x.type === c.type); if (same.length) others = same;
+        if (!others.length) continue;
+        const truth = Math.random() < .5, shown = truth ? c.a : others[Math.random() * others.length | 0].a;
+        qs.push({ cardId: c.id, fmt: 'tf', prompt: c.q, shown, truth, answer: c.a }); return;
+      }
+      if (f === 'fill') {
+        if (c.type === 'cloze') { qs.push({ cardId: c.id, fmt: 'fill', prompt: c.q, answer: c.term || c.a }); return; }
+        if (c.term && c.type === 'definition' && !nrm(c.a).includes(nrm(c.term))) { qs.push({ cardId: c.id, fmt: 'fill', prompt: `Which term is described here?\n“${c.a.replace(/\.$/, '')}”`, answer: c.term, explain: `${c.q} — ${c.a}` }); return; }
+        if (!c.a.includes('\n') && c.a.split(/\s+/).length <= 4) { qs.push({ cardId: c.id, fmt: 'fill', prompt: c.q, answer: c.a.replace(/\.$/, '') }); return; }
+      }
+    }
+  });
+  return qs;
+}
+const FMT_NAME = { mc: 'Multiple choice', tf: 'True or false', fill: 'Fill in the blank' };
+Views.quizzes = el => {
+  const Q = S.quiz;
+  if (Q && Q.phase === 'run') return quizRun(el);
+  if (Q && Q.phase === 'done') return quizResults(el);
+  const decks = Store.decks.filter(d => d.cards.length);
+  const st = Q && Q.setup || { deckId: (Q && Q.deckId) || (decks[0] && decks[0].id), n: '10', mc: true, tf: true, fill: true, shuffle: true, timer: Prefs.get('quizTimer') };
+  if (!decks.some(d => d.id === st.deckId)) st.deckId = decks[0]?.id;
+  S.quiz = { phase: 'setup', setup: st };
+  const hist = [...(Store.meta.quizzes || [])].sort((a, b) => b.date - a.date).slice(0, 8);
+  el.innerHTML = `<div class="ph"><div class="eyebrow">Quizzes</div><h1>Test yourself</h1><p>Quizzes are built automatically from the flashcards in your deck — multiple choice uses other answers from the same deck as alternatives.</p></div>
+  ${decks.length ? `<div class="card pad" style="max-width:760px"><div class="opts" style="margin-top:0">
+   <label class="f">Deck<select id="qDeck">${decks.map(d => `<option value="${esc(d.id)}" ${d.id === st.deckId ? 'selected' : ''}>${esc(d.title)} (${d.cards.length} cards)</option>`).join('')}</select></label>
+   <div class="o"><span>Number of questions</span><div class="seg" role="group" aria-label="Number of questions">${['5', '10', '15', '20', 'all'].map(v => `<button data-n="${v}" aria-pressed="${st.n === v}">${v === 'all' ? 'All available cards' : v}</button>`).join('')}</div></div>
+   <div class="o"><span>Question formats</span><div class="row">${['mc', 'tf', 'fill'].map(f => `<label class="chip" style="cursor:pointer"><input type="checkbox" data-f="${f}" ${st[f] ? 'checked' : ''} style="accent-color:var(--purS)"> ${FMT_NAME[f]}</label>`).join('')}</div></div>
+   <label class="switch"><span><b>Shuffle questions</b><br><span class="muted small">Otherwise questions follow the deck order</span></span><input type="checkbox" id="qShuf" ${st.shuffle ? 'checked' : ''}></label>
+   <label class="switch" style="border:0"><span><b>Timer</b><br><span class="muted small">Show elapsed time and record how long the quiz took</span></span><input type="checkbox" id="qTime" ${st.timer ? 'checked' : ''}></label>
+  </div><div id="qWarn"></div><button class="btn" id="qStart" style="margin-top:16px">${ic('play')}Start quiz</button></div>`
+      : `<div class="card pad empty">${emptyIll}<h3>No decks to quiz on yet</h3><p>Generate flashcards from your notes first — quizzes are created from them automatically.</p><a class="btn" href="#upload">${ic('upload')}Upload notes</a></div>`}
+  <section class="sec"><h2>Recent quizzes</h2>${hist.length ? `<div class="card pad">${hist.map(q => `<div class="li"><span>${esc(q.deckTitle)} <span class="muted">· ${q.correct}/${q.total}${q.seconds != null ? ' · ' + fmtTime(q.seconds) : ''}</span></span><span><b>${q.pct}%</b> <span class="muted">${fmtDate(q.date)}</span></span></div>`).join('')}</div>` : '<p class="muted">Your quiz results will appear here.</p>'}</section>`;
+  if (!decks.length) return;
+  $('#qDeck', el).onchange = e => st.deckId = e.target.value;
+  $$('[data-n]', el).forEach(b => b.onclick = () => { st.n = b.dataset.n; $$('[data-n]', el).forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  $$('[data-f]', el).forEach(b => b.onchange = () => st[b.dataset.f] = b.checked);
+  $('#qShuf', el).onchange = e => st.shuffle = e.target.checked;
+  $('#qTime', el).onchange = e => { st.timer = e.target.checked; Prefs.set('quizTimer', st.timer); };
+  $('#qStart', el).onclick = () => startQuiz(st);
+};
+function startQuiz(st) {
+  const d = Store.deck(st.deckId);
+  if (!st.mc && !st.tf && !st.fill) return toast('Choose at least one question format', 'alert');
+  const qs = buildQuiz(d, st.n, st, st.shuffle);
+  if (!qs.length) { $('#qWarn').innerHTML = `<div class="notice err" style="margin-top:14px">${ic('alert')}<div>Not enough cards for these formats. Multiple choice and true/false need at least 3 cards with different answers; fill-in-the-blank needs short answers or fill-in-the-blank cards. Add more cards or turn on another format.</div></div>`; return; }
+  S.quiz = { phase: 'run', setup: st, deckId: d.id, qs, i: 0, answers: [], start: Date.now(), answered: false };
+  route();
+}
+let quizTick = null;
+function quizRun(el) {
+  const Q = S.quiz, q = Q.qs[Q.i], d = Store.deck(Q.deckId), card = d && d.cards.find(c => c.id === q.cardId);
+  clearInterval(quizTick);
+  el.innerHTML = `<div class="qwrap"><div class="qtop"><span><b>${esc(d.title)}</b> · Question ${Q.i + 1} of ${Q.qs.length}</span>${Q.setup.timer ? `<span class="row" style="gap:6px">${ic('clock').replace('<svg', '<svg style="width:16px;height:16px"')}<b id="qClock">${fmtTime((Date.now() - Q.start) / 1000)}</b></span>` : ''}<button class="btn ghost sm" id="qQuit">Quit</button></div>
+  <div class="bar" style="margin:10px 0 18px"><i data-w="${pct(Q.i, Q.qs.length)}"></i></div>
+  <div class="card qcard"><span class="badge t-definition">${FMT_NAME[q.fmt]}</span><div class="qq">${esc(q.prompt)}</div>
+  ${q.fmt === 'mc' ? `<div class="qopts">${q.options.map((o, i) => `<button class="qopt" data-i="${i}"><span class="let">${'ABCDEF'[i]}</span><span>${esc(o)}</span></button>`).join('')}</div>` : ''}
+  ${q.fmt === 'tf' ? `<div class="fb" style="background:var(--lilac);margin:0 0 14px"><b>Proposed answer</b>${esc(q.shown)}</div><div class="qopts" style="grid-template-columns:1fr 1fr"><button class="qopt" data-i="1"><span class="let">1</span><span>True</span></button><button class="qopt" data-i="0"><span class="let">2</span><span>False</span></button></div>` : ''}
+  ${q.fmt === 'fill' ? `<form id="fillF" class="row"><input type="text" id="fillI" placeholder="Type your answer" autocomplete="off" style="flex:1 1 240px" aria-label="Your answer"><button class="btn">Check</button></form>` : ''}
+  <div id="qFb"></div></div></div>`;
+  animateBars(el);
+  if (Q.setup.timer) quizTick = setInterval(() => { const c = $('#qClock'); if (!c || S.quiz !== Q) return clearInterval(quizTick); c.textContent = fmtTime((Date.now() - Q.start) / 1000); }, 500);
+  $('#qQuit', el).onclick = async () => { if (await confirmDlg('Quit this quiz?', 'Your answers so far won’t be saved.', 'Quit quiz')) { clearInterval(quizTick); S.quiz = { phase: 'setup', setup: Q.setup }; route(); } };
+  Q.answered = false;
+  const answer = (ok, given) => {
+    Q.answered = true; Q.answers.push({ cardId: q.cardId, ok, given, q: q.prompt, a: q.answer, fmt: q.fmt });
+    const expl = card ? card.a : q.answer;
+    $('#qFb').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}"><b>${ok ? (ok === 'close' ? 'Correct — close enough!' : 'Correct!') : 'Not quite.'}</b>${q.fmt === 'fill' && !ok ? `Correct answer: ${esc(q.answer)}\n` : ''}${q.fmt === 'tf' ? `This statement was ${q.truth ? 'true' : 'false'}.\n` : ''}From your flashcard: ${esc(q.explain || expl)}</div><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" id="qNext">${Q.i < Q.qs.length - 1 ? 'Next question' : 'See results'}${ic('right')}</button></div>`;
+    $('#qNext').onclick = () => { if (Q.i < Q.qs.length - 1) { Q.i++; route(); } else finishQuiz(); };
+    $('#qNext').focus();
+  };
+  $$('.qopt', el).forEach(b => b.onclick = () => {
+    if (Q.answered) return;
+    const i = +b.dataset.i;
+    $$('.qopt', el).forEach(x => x.disabled = true);
+    if (q.fmt === 'mc') { const ok = i === q.correct; b.classList.add(ok ? 'right' : 'wrong'); $$('.qopt', el)[q.correct].classList.add('right'); answer(ok, q.options[i]); }
+    else { const ok = (i === 1) === q.truth; b.classList.add(ok ? 'right' : 'wrong'); answer(ok, i === 1 ? 'True' : 'False'); }
+  });
+  const ff = $('#fillF', el);
+  if (ff) {
+    $('#fillI', el).focus();
+    ff.onsubmit = e => {
+      e.preventDefault(); if (Q.answered) return;
+      const g = $('#fillI', el).value.trim(); if (!g) return toast('Type an answer first', 'alert');
+      const a = nrm(q.answer), b = nrm(g);
+      const ok = a === b ? true : (a.length >= 5 && lev(a, b) <= Math.max(1, Math.floor(a.length / 8))) ? 'close' : false;
+      $('#fillI', el).disabled = true; $('button', ff).disabled = true;
+      answer(ok, g);
+    };
+  }
+}
+function finishQuiz() {
+  const Q = S.quiz, d = Store.deck(Q.deckId); clearInterval(quizTick);
+  const correct = Q.answers.filter(a => a.ok).length, total = Q.qs.length;
+  Q.result = { id: uid(), deckId: d.id, deckTitle: d.title, subject: d.subject, date: Date.now(), total, correct, pct: pct(correct, total), seconds: Q.setup.timer ? Math.round((Date.now() - Q.start) / 1000) : null, wrong: Q.answers.filter(a => !a.ok).map(a => ({ cardId: a.cardId, q: a.q, a: a.a, given: a.given })) };
+  Store.meta.quizzes = [...(Store.meta.quizzes || []), Q.result]; Store.saveMeta();
+  Q.phase = 'done'; if (Q.result.pct >= 70) confetti(); route();
+}
+function quizResults(el) {
+  const Q = S.quiz, r = Q.result, C = 2 * Math.PI * 64;
+  const msg = r.pct >= 90 ? 'Outstanding — you really know this material!' : r.pct >= 70 ? 'Great work! Look at you making progress!' : r.pct >= 50 ? 'Good effort. One more round and you’ll have it.' : 'Those difficult cards won’t stand a chance next time.';
+  el.innerHTML = `<div class="qwrap"><div class="card pad" style="text-align:center;padding:clamp(24px,5vw,40px)"><div class="eyebrow">${esc(r.deckTitle)}</div><h1 style="font-size:30px;margin-bottom:18px">Quiz complete</h1>
+  <div class="ring"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="64" stroke="var(--lilac)" stroke-width="16" fill="none"/><circle id="rg" cx="80" cy="80" r="64" stroke="${r.pct >= 70 ? '#7DC39E' : r.pct >= 50 ? '#E8C766' : '#E69A7B'}" stroke-width="16" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg><b>${r.pct}%</b></div>
+  <p style="font-weight:600;margin-top:16px">${msg}</p>
+  <div class="sumgrid"><div><b>${r.correct}/${r.total}</b><span>Total score</span></div><div><b style="color:var(--mintInk)">${r.correct}</b><span>Correct</span></div><div><b style="color:var(--peachInk)">${r.total - r.correct}</b><span>Incorrect</span></div><div><b>${r.seconds != null ? fmtTime(r.seconds) : '—'}</b><span>${r.seconds != null ? 'Time taken' : 'Not timed'}</span></div></div>
+  <div class="row" style="justify-content:center"><button class="btn" id="retry">${ic('restart')}Retry quiz</button>${r.wrong.length ? `<button class="btn soft" id="revW">${ic('search')}Review incorrect answers</button>` : ''}<button class="btn ghost" id="toDeck">Return to study deck</button></div></div>
+  ${r.wrong.length ? `<section class="card pad" style="margin-top:16px" id="wrongBox" hidden><div class="row between"><h2 style="font-size:20px">Questions requiring revision</h2><button class="btn soft sm" id="markRev">${ic('restart')}Add to my revision pile</button></div>${r.wrong.map(w => `<div style="padding:14px 0;border-top:1px solid var(--line)"><div style="font-weight:600;white-space:pre-line">${esc(w.q)}</div><div class="small" style="margin-top:6px;color:var(--peachInk)">Your answer: ${esc(w.given)}</div><div class="small" style="margin-top:4px;color:var(--mintInk);white-space:pre-line">Correct: ${esc(w.a)}</div></div>`).join('')}</section>` : ''}</div>`;
+  requestAnimationFrame(() => requestAnimationFrame(() => { const g = $('#rg', el); if (g) g.style.strokeDashoffset = C * (1 - r.pct / 100); }));
+  $('#retry', el).onclick = () => startQuiz(Q.setup);
+  $('#toDeck', el).onclick = () => { S.deckId = r.deckId; S.quiz = null; go(Store.deck(r.deckId) ? 'deck' : 'decks'); };
+  const rw = $('#revW', el); if (rw) rw.onclick = () => { const b = $('#wrongBox', el); b.hidden = false; b.scrollIntoView({ behavior: 'smooth' }); };
+  const mr = $('#markRev', el); if (mr) mr.onclick = async () => { const d = Store.deck(r.deckId); if (!d) return; let n = 0; r.wrong.forEach(w => { const c = d.cards.find(x => x.id === w.cardId); if (c) { c.status = 'revise'; n++; } }); await Store.saveDeck(d); toast(`${n} card${n === 1 ? '' : 's'} marked “Need to revise”`); mr.disabled = true; };
+}
+
+/* ---------- PROGRESS ---------- */
+function streak() {
+  const days = new Set([...(Store.meta.sessions || []).filter(s => s.reviewed).map(s => dayKey(s.date)), ...(Store.meta.quizzes || []).map(q => dayKey(q.date)), ...Object.keys((Store.meta.focus || {}).days || {}).filter(k => Store.meta.focus.days[k].count > 0)]);
+  let n = 0, d = new Date(); if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1);
+  while (days.has(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+Views.progress = el => {
+  const st = statsAll(), cards = Store.decks.flatMap(d => d.cards), quizzes = [...(Store.meta.quizzes || [])].sort((a, b) => a.date - b.date), sk = streak();
+  const tiles = [['study', st.cards, 'Flashcards created'], ['star', st.known, 'Cards mastered'], ['restart', st.revise, 'Cards requiring revision'], ['book', st.sessions, 'Study sessions'], ['quiz', st.quizzes, 'Quizzes completed'], ['target', st.best == null ? '—' : st.best + '%', 'Highest quiz score'], ['progress', st.avg == null ? '—' : st.avg + '%', 'Average quiz score'], ['flame', sk + (sk === 1 ? ' day' : ' days'), 'Study streak']];
+  const has = cards.length || quizzes.length;
+  el.innerHTML = `<div class="ph"><div class="eyebrow">Progress</div><h1>${has ? (st.cards ? `${pct(st.known, st.cards)}% of your cards mastered` : 'Your learning analytics') : 'Your learning analytics'}</h1><p>Every number here comes from your own saved study sessions, card ratings and quiz results.</p></div>
+  <div class="tiles">${tiles.map((t, i) => `<div class="tile"><div class="ic" style="background:${['var(--lilac)', 'var(--mint)', 'var(--peach)', 'var(--yellow)'][i % 4]};color:${['var(--pur)', 'var(--mintInk)', 'var(--peachInk)', 'var(--yelInk)'][i % 4]}">${ic(t[0])}</div><b>${t[1]}</b><span>${t[2]}</span></div>`).join('')}</div>
+  ${!has ? `<div class="card pad empty" style="margin-top:16px">${emptyIll}<h3>Charts appear as you study</h3><p>Generate a deck, rate a few cards and take a quiz — your progress charts will fill in with your real activity.</p><a class="btn" href="#upload">${ic('upload')}Upload notes</a></div>` : `
+  <div class="charts">
+   <div class="card pad"><h3>Subject-wise progress</h3><p class="sub">Share of cards marked “I know this” in each subject</p><div id="chSub"></div></div>
+   <div class="card pad"><h3>Mastered vs unmastered cards</h3><p class="sub">Current status of all ${cards.length} cards</p><div id="chDon"></div></div>
+   <div class="card pad"><h3>Quiz performance over time</h3><p class="sub">${quizzes.length ? `Last ${Math.min(20, quizzes.length)} quiz scores` : 'No quizzes yet'}</p><div id="chQ"></div></div>
+   <div class="card pad"><h3>Weekly study activity</h3><p class="sub">Cards reviewed per day, last 7 days</p><div id="chW"></div></div>
+  </div>`}`;
+  if (!has) return;
+  // subject bars
+  const subj = {}; Store.decks.forEach(d => { const s = subj[d.subject || 'General Knowledge'] ||= { n: 0, k: 0 }; s.n += d.cards.length; s.k += d.cards.filter(c => c.status === 'known').length; });
+  $('#chSub', el).innerHTML = Object.entries(subj).filter(([, v]) => v.n).sort((a, b) => b[1].n - a[1].n).map(([k, v]) => `<div class="hbar" data-tip="${esc(k)}: ${v.k} of ${v.n} cards mastered"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(k)}</span><div class="bar"><i data-w="${pct(v.k, v.n)}"></i></div><span><b>${pct(v.k, v.n)}%</b></span></div>`).join('') || '<p class="muted">No cards yet.</p>';
+  // donut
+  const parts = [['Mastered', cards.filter(c => c.status === 'known').length, '#7DC39E'], ['Almost there', cards.filter(c => c.status === 'almost').length, '#E8C766'], ['Needs revision', cards.filter(c => c.status === 'revise').length, '#E69A7B'], ['Not reviewed', cards.filter(c => !c.status || c.status === 'new').length, '#C9C2D8']];
+  const tot = cards.length || 1, R = 70, CIRC = 2 * Math.PI * R; let off = 0;
+  $('#chDon', el).innerHTML = `<div class="donut"><svg viewBox="0 0 180 180" role="img" aria-label="Card status breakdown"><g transform="rotate(-90 90 90)">${cards.length ? parts.filter(p => p[1]).map(p => { const len = p[1] / tot * CIRC; const s = `<circle cx="90" cy="90" r="${R}" fill="none" stroke="${p[2]}" stroke-width="26" stroke-dasharray="${len} ${CIRC - len}" stroke-dashoffset="${-off}" data-tip="${p[0]}: ${p[1]} (${pct(p[1], tot)}%)"/>`; off += len; return s; }).join('') : `<circle cx="90" cy="90" r="${R}" fill="none" stroke="var(--line)" stroke-width="26"/>`}</g><text x="90" y="88" text-anchor="middle" font-family="Plus Jakarta Sans" font-weight="800" font-size="28" fill="currentColor">${pct(parts[0][1], cards.length)}%</text><text x="90" y="108" text-anchor="middle" font-size="12" fill="var(--muted)">mastered</text></svg>
+   <div class="leg">${parts.map(p => `<div><i style="background:${p[2]}"></i>${p[0]}<b>${p[1]}</b></div>`).join('')}</div></div>`;
+  // weekly bars
+  const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
+  const per = days.map(d => { const k = dayKey(d); return { d, n: (Store.meta.sessions || []).filter(s => dayKey(s.date) === k).reduce((a, s) => a + s.reviewed, 0), q: (Store.meta.quizzes || []).filter(q => dayKey(q.date) === k).length }; });
+  const mx = Math.max(1, ...per.map(p => p.n));
+  $('#chW', el).innerHTML = `<div class="vbars">${per.map(p => `<div class="c" data-tip="${p.d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' })}: ${p.n} cards reviewed, ${p.q} quiz${p.q === 1 ? '' : 'zes'}"><b>${p.n}</b><i class="${p.n ? '' : 'z'}" style="height:0" data-h="${p.n / mx * 100}"></i><span>${p.d.toLocaleDateString(undefined, { weekday: 'short' })}</span></div>`).join('')}</div>`;
+  requestAnimationFrame(() => requestAnimationFrame(() => $$('[data-h]', el).forEach(i => i.style.height = `calc(${i.dataset.h}% - 40px)`)));
+  // quiz line chart
+  const qbox = $('#chQ', el), qd = quizzes.slice(-20);
+  if (!qd.length) qbox.innerHTML = `<div class="empty" style="padding:30px 10px"><p>Take a quiz to start your performance line.</p><a class="btn soft sm" href="#quizzes">${ic('quiz')}Take a quiz</a></div>`;
+  else {
+    qbox.innerHTML = '<svg id="qsvg" style="width:100%;height:220px;display:block" role="img" aria-label="Quiz scores over time"></svg>';
+    const svg = $('#qsvg', qbox);
+    const draw = () => {
+      const W = svg.clientWidth || 400, H = 220, L = 36, Rr = 12, T = 14, B = 28;
+      const x = i => qd.length === 1 ? (L + W - Rr) / 2 : L + i * (W - L - Rr) / (qd.length - 1), y = v => T + (100 - v) / 100 * (H - T - B);
+      const pts = qd.map((q, i) => [x(i), y(q.pct)]);
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      svg.innerHTML = [0, 50, 100].map(v => `<line x1="${L}" x2="${W - Rr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${v}%</text>`).join('')
+        + (pts.length > 1 ? `<path d="M${pts.map(p => p.join(',')).join('L')}L${pts[pts.length - 1][0]},${y(0)}L${pts[0][0]},${y(0)}Z" fill="#B9A7E8" opacity=".18"/><path d="M${pts.map(p => p.join(',')).join('L')}" fill="none" stroke="#7561A8" stroke-width="2.5" stroke-linejoin="round"/>` : '')
+        + pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="5.5" fill="#fff" stroke="#7561A8" stroke-width="2.5" data-tip="${esc(qd[i].deckTitle)} · ${new Date(qd[i].date).toLocaleDateString()}: ${qd[i].pct}% (${qd[i].correct}/${qd[i].total})"/><circle cx="${p[0]}" cy="${p[1]}" r="14" fill="transparent" data-tip="${esc(qd[i].deckTitle)} · ${new Date(qd[i].date).toLocaleDateString()}: ${qd[i].pct}% (${qd[i].correct}/${qd[i].total})"/>`).join('')
+        + `<text x="${L}" y="${H - 6}" font-size="11" fill="var(--muted)">${new Date(qd[0].date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</text><text x="${W - Rr}" y="${H - 6}" text-anchor="end" font-size="11" fill="var(--muted)">${new Date(qd[qd.length - 1].date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</text>`;
+    };
+    const ro = new ResizeObserver(draw); ro.observe(svg);
+  }
+  animateBars(el);
+};
+// shared tooltips
+(() => {
+  const tip = document.createElement('div'); tip.className = 'tip'; document.body.append(tip);
+  document.addEventListener('pointerover', e => { const t = e.target.closest && e.target.closest('[data-tip]'); if (!t) { tip.style.opacity = 0; return; } tip.textContent = t.dataset.tip; tip.style.opacity = 1; });
+  document.addEventListener('pointermove', e => { if (tip.style.opacity === '1') { const w = tip.offsetWidth; tip.style.left = Math.min(innerWidth - w - 8, e.clientX + 12) + 'px'; tip.style.top = (e.clientY - 40) + 'px'; } });
+})();
+
+/* ---------- FOCUS ROOM ---------- */
+const MOTIV = ['Deep breath. One card at a time.', 'Focus is a muscle — you’re training it right now.', 'Phone away, notes open, you’ve got this.', 'Small sessions add up to big results.', 'Stay with it — the next idea is the one that clicks.', 'Progress, not perfection.'];
+const F = { mode: 'work', left: Prefs.get('work') * 60, running: false, end: 0, int: null, mi: 0, audio: null };
+const fLen = m => Prefs.get(m) * 60;
+function fToday() { const f = Store.meta.focus || (Store.meta.focus = {}); f.days ||= {}; return f.days[dayKey()] ||= { count: 0, minutes: 0 }; }
+function fTick() {
+  if (F.running) { F.left = Math.max(0, Math.round((F.end - Date.now()) / 1000)); if (F.left <= 0) fComplete(); }
+  const t = $('#fTime'); if (!t) return;
+  t.textContent = fmtTime(F.left);
+  const C = 2 * Math.PI * 130, g = $('#fRing'); if (g) g.style.strokeDashoffset = C * (1 - F.left / fLen(F.mode));
+  document.title = F.running ? `${fmtTime(F.left)} · Focus · RECALL` : document.title;
+}
+function chime() { try { const a = F.audio || (F.audio = new (window.AudioContext || window.webkitAudioContext)()); [0, .18, .36].forEach((d, i) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = [660, 880, 990][i]; g.gain.setValueAtTime(.0001, a.currentTime + d); g.gain.exponentialRampToValueAtTime(.2, a.currentTime + d + .02); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + d + .5); o.connect(g).connect(a.destination); o.start(a.currentTime + d); o.stop(a.currentTime + d + .55); }); } catch { } }
+function fComplete() {
+  F.running = false; clearInterval(F.int); chime();
+  if (F.mode === 'work') {
+    const t = fToday(); t.count++; t.minutes += Prefs.get('work'); Store.saveMeta();
+    const goal = Prefs.get('goal');
+    toast(t.count === goal ? 'Daily goal reached — brilliant focus today!' : 'Focus session complete. Time for a break!', 'star');
+    if (t.count === goal) confetti();
+    F.mode = t.count % 4 === 0 ? 'long' : 'short';
+  } else { toast('Break over — ready for another session?', 'focus'); F.mode = 'work'; }
+  F.left = fLen(F.mode);
+  if (S.view === 'focus') route();
+}
+function fStart() { if (F.running) return; try { (F.audio ||= new (window.AudioContext || window.webkitAudioContext)()).resume(); } catch { } F.running = true; F.end = Date.now() + F.left * 1000; clearInterval(F.int); F.int = setInterval(fTick, 250); }
+function fPause() { if (!F.running) return; F.running = false; clearInterval(F.int); F.left = Math.max(0, Math.round((F.end - Date.now()) / 1000)); }
+Views.focus = el => {
+  const t = fToday(), goal = Prefs.get('goal'), C = 2 * Math.PI * 130;
+  const label = { work: 'Focus', short: 'Short break', long: 'Long break' };
+  el.innerHTML = `<div class="ph"><div class="eyebrow">Focus Room</div><h1>A calm space to get it done</h1><p>Pomodoro timer: focus for a while, then take a short break. Every fourth break is a long one.</p></div>
+  <div class="focus"><div class="blob a"></div><div class="blob b"></div><div class="blob c"></div>
+  <div class="seg" role="group" aria-label="Timer mode">${['work', 'short', 'long'].map(m => `<button data-fm="${m}" aria-pressed="${F.mode === m}">${label[m]} · ${Prefs.get(m)} min</button>`).join('')}</div>
+  <div class="tring"><svg viewBox="0 0 300 300"><circle cx="150" cy="150" r="130" stroke="var(--lilac)" stroke-width="14" fill="none"/><circle id="fRing" cx="150" cy="150" r="130" stroke="${F.mode === 'work' ? '#7561A8' : '#7DC39E'}" stroke-width="14" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - F.left / fLen(F.mode))}" style="transition:stroke-dashoffset .3s linear"/></svg><div class="t"><b id="fTime">${fmtTime(F.left)}</b><span>${label[F.mode]}</span></div></div>
+  <div class="row" style="justify-content:center"><button class="btn" id="fGo" style="min-width:140px">${F.running ? ic('pause') + 'Pause' : ic('play') + (F.left < fLen(F.mode) ? 'Resume' : 'Start')}</button><button class="btn ghost" id="fReset" style="background:var(--card)">${ic('restart')}Reset</button></div>
+  <p class="motiv" id="fMot" style="margin-top:20px">${MOTIV[F.mi % MOTIV.length]}</p>
+  <div style="margin-top:14px"><b>${t.count}</b> of ${goal} focus sessions today${t.minutes ? ` · ${t.minutes} minutes` : ''}<div class="goal">${[...Array(Math.max(goal, t.count))].map((_, i) => `<i class="${i < t.count ? 'on' : ''}"></i>`).join('')}</div></div></div>
+  <section class="card pad" style="margin-top:16px"><h2 style="font-size:19px;margin-bottom:12px">Timer settings</h2><div class="form2">${[['work', 'Focus minutes', 1, 120], ['short', 'Short break minutes', 1, 60], ['long', 'Long break minutes', 1, 90], ['goal', 'Daily goal (sessions)', 1, 20]].map(([k, l, a, b]) => `<label class="f">${l}<input type="number" min="${a}" max="${b}" data-fs="${k}" value="${Prefs.get(k)}"></label>`).join('')}</div></section>`;
+  $$('[data-fm]', el).forEach(b => b.onclick = () => { fPause(); F.mode = b.dataset.fm; F.left = fLen(F.mode); route(); });
+  $('#fGo', el).onclick = () => { if (F.running) fPause(); else fStart(); route(); };
+  $('#fReset', el).onclick = () => { fPause(); F.left = fLen(F.mode); route(); };
+  $$('[data-fs]', el).forEach(i => i.onchange = () => { const v = Math.max(+i.min, Math.min(+i.max, Math.round(+i.value) || +i.min)); i.value = v; Prefs.set(i.dataset.fs, v); if (!F.running && i.dataset.fs === F.mode) F.left = fLen(F.mode); toast('Timer settings saved'); route(); });
+  clearInterval(F.mt); F.mt = setInterval(() => { const m = $('#fMot'); if (!m) return clearInterval(F.mt); if (!F.running) return; F.mi++; m.style.opacity = 0; setTimeout(() => { m.textContent = MOTIV[F.mi % MOTIV.length]; m.style.opacity = 1; }, 400); }, 30000);
+};
+
+/* ---------- SETTINGS ---------- */
+let DL = null;
+function backupJSON() { return JSON.stringify({ app: 'RECALL', version: 1, exportedAt: new Date().toISOString(), decks: Store.decks, meta: Store.meta }, null, 2); }
+async function exportData() {
+  const data = backupJSON(), name = `recall-backup-${dayKey()}.json`;
+  if (DL) { try { await DL.save({ filename: name, data }); toast('Backup saved to your device', 'download'); return; } catch (e) { if (/declin|cancel|abort/i.test(String(e && (e.code || e.message)))) return toast('Download cancelled', 'info'); } }
+  try { const url = URL.createObjectURL(new Blob([data], { type: 'application/json' })); const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); toast('Backup file created — check your downloads. If nothing appeared, use “Copy backup”.', 'download'); }
+  catch { toast('Downloads are blocked here — use “Copy backup” instead.', 'alert'); }
+}
+function cleanBackup(o) {
+  if (!o || typeof o !== 'object' || !Array.isArray(o.decks)) throw new Error('This file is not a RECALL backup (no decks list found).');
+  const str = (v, n = 5000) => typeof v === 'string' ? v.slice(0, n) : '';
+  const ST = ['new', 'known', 'almost', 'revise'], TY = ['definition', 'concept', 'cloze', 'list', 'custom'];
+  let skipped = 0;
+  const decks = o.decks.map(d => {
+    if (!d || typeof d !== 'object' || !str(d.title) || !Array.isArray(d.cards)) { skipped++; return null; }
+    const cards = d.cards.filter(c => c && str(c.q) && str(c.a)).map(c => ({ id: str(c.id, 40) || uid(), q: str(c.q), a: str(c.a), type: TY.includes(c.type) ? c.type : 'custom', method: str(c.method, 60), src: str(c.src, 120), file: str(c.file, 200), term: str(c.term, 200), status: ST.includes(c.status) ? c.status : 'new', reviews: +c.reviews || 0, lastReviewed: +c.lastReviewed || null, created: +c.created || Date.now() }));
+    return { id: str(d.id, 40) || uid(), title: str(d.title, 100), subject: str(d.subject, 60) || 'General Knowledge', description: str(d.description, 300), color: /^#[0-9a-f]{6}$/i.test(d.color) ? d.color : COLORS[0], icon: DICONS.includes(d.icon) ? d.icon : 'book', created: +d.created || Date.now(), lastStudied: +d.lastStudied || null, sources: Array.isArray(d.sources) ? d.sources.map(s => str(s, 200)).filter(Boolean) : [], cards };
+  }).filter(Boolean);
+  const m = o.meta && typeof o.meta === 'object' ? o.meta : {};
+  const arr = (a, f) => Array.isArray(a) ? a.filter(x => x && typeof x === 'object' && +x.date).map(f) : [];
+  const meta = {
+    sessions: arr(m.sessions, s => ({ id: str(s.id, 40) || uid(), deckId: str(s.deckId, 40), deckTitle: str(s.deckTitle, 100), subject: str(s.subject, 60), date: +s.date, end: +s.end || +s.date, reviewed: +s.reviewed || 0, known: +s.known || 0, almost: +s.almost || 0, revise: +s.revise || 0, total: +s.total || 0 })),
+    quizzes: arr(m.quizzes, q => ({ id: str(q.id, 40) || uid(), deckId: str(q.deckId, 40), deckTitle: str(q.deckTitle, 100), subject: str(q.subject, 60), date: +q.date, total: +q.total || 0, correct: +q.correct || 0, pct: Math.max(0, Math.min(100, +q.pct || 0)), seconds: q.seconds == null ? null : +q.seconds, wrong: Array.isArray(q.wrong) ? q.wrong.slice(0, 200).map(w => ({ cardId: str(w.cardId, 40), q: str(w.q), a: str(w.a), given: str(w.given, 500) })) : [] })),
+    uploads: arr(m.uploads, u => ({ id: str(u.id, 40) || uid(), name: str(u.name, 200), size: +u.size || 0, kind: str(u.kind, 8), date: +u.date, deckId: str(u.deckId, 40), cards: +u.cards || 0 })),
+    categories: Array.isArray(m.categories) ? m.categories.map(c => str(c, 60)).filter(Boolean) : [],
+    focus: { days: Object.fromEntries(Object.entries((m.focus && m.focus.days) || {}).filter(([k, v]) => /^\d{4}-\d\d-\d\d$/.test(k) && v).map(([k, v]) => [k, { count: +v.count || 0, minutes: +v.minutes || 0 }])) }
+  };
+  if (!decks.length && !meta.sessions.length && !meta.quizzes.length) throw new Error('This backup doesn’t contain any decks or study history.');
+  return { decks, meta, skipped };
+}
+async function importFile(file) {
+  let data;
+  try { data = cleanBackup(JSON.parse(await file.text())); }
+  catch (e) { return modal(`<h3>Import failed</h3><p class="muted">${esc(e instanceof SyntaxError ? 'This file isn’t valid JSON. Choose a backup exported from RECALL.' : e.message)}</p><div class="row" style="justify-content:flex-end"><button class="btn" data-close="ok">OK</button></div>`); }
+  const nc = data.decks.reduce((n, d) => n + d.cards.length, 0);
+  const choice = await modal(`<h3>Import this backup?</h3><p class="muted">Found <b>${data.decks.length}</b> deck${data.decks.length === 1 ? '' : 's'} (${nc} cards), ${data.meta.sessions.length} study sessions and ${data.meta.quizzes.length} quiz results${data.skipped ? `. ${data.skipped} invalid deck${data.skipped > 1 ? 's were' : ' was'} skipped` : ''}.</p>
+   <p class="small"><b>Merge</b> adds these to your current data (decks with the same ID are updated). <b>Replace</b> deletes everything currently saved and uses only this backup.</p>
+   <div class="row" style="justify-content:flex-end;margin-top:18px"><button class="btn ghost" data-close="null">Cancel</button><button class="btn danger" data-close="replace">Replace all</button><button class="btn" data-close="merge">Merge</button></div>`);
+  if (!choice) return;
+  if (choice === 'replace') {
+    if (!await confirmDlg('Replace all your data?', 'All current decks, cards and history will be removed and replaced by the backup. This can’t be undone.', 'Replace everything')) return;
+    await Store.replaceAll(data.decks, data.meta);
+  } else {
+    const byId = new Map(Store.decks.map(d => [d.id, d])); data.decks.forEach(d => byId.set(d.id, d));
+    const mergeArr = (a = [], b = []) => { const m = new Map(a.map(x => [x.id, x])); b.forEach(x => m.set(x.id, x)); return [...m.values()]; };
+    const days = { ...((Store.meta.focus || {}).days || {}) }; Object.entries(data.meta.focus.days).forEach(([k, v]) => { if (!days[k] || days[k].count < v.count) days[k] = v; });
+    await Store.replaceAll([...byId.values()], { sessions: mergeArr(Store.meta.sessions, data.meta.sessions), quizzes: mergeArr(Store.meta.quizzes, data.meta.quizzes), uploads: mergeArr(Store.meta.uploads, data.meta.uploads), categories: [...new Set([...(Store.meta.categories || []), ...data.meta.categories])], focus: { days } });
+  }
+  Store.decks.sort((a, b) => (b.created || 0) - (a.created || 0));
+  toast(`Imported ${data.decks.length} deck${data.decks.length === 1 ? '' : 's'}`, 'download'); route();
+}
+Views.preferences = async el => {
+  const modeTxt = { idb: 'IndexedDB (browser database)', local: 'localStorage (limited space)', memory: 'Temporary memory only — browser storage is unavailable, so data will be lost when you close this page' }[Store.mode];
+  const cats = Store.meta.categories || [];
+  el.innerHTML = `<div class="ph"><div class="eyebrow">Settings</div><h1>Preferences, data and privacy</h1></div>
+  <div class="setgrid">
+  <section class="card pad"><h2>${ic('study')}Study preferences</h2>
+   ${[['autoAdvance', 'Auto-advance after rating', 'Move to the next card when you choose “I know this”, “Almost there” or “Need to revise”'], ['showSource', 'Show source on cards', 'Display the page, slide or section a card came from'], ['confetti', 'Celebrations', 'Confetti when you finish a session or score 70%+ on a quiz']].map(([k, t, d]) => `<label class="switch"><span><b>${t}</b><br><span class="muted small">${d}</span></span><input type="checkbox" data-p="${k}" ${Prefs.get(k) ? 'checked' : ''}></label>`).join('')}
+  </section>
+  <section class="card pad"><h2>${ic('tag')}Categories</h2><p>Built-in subjects: ${BASE_CATS.join(', ')}. Add your own below.</p>
+   <div class="row" id="catList">${cats.length ? cats.map(c => `<span class="chip" style="cursor:default">${esc(c)}<button class="btn ghost sm icon" style="min-height:26px;width:26px;border:0" data-dc="${esc(c)}" aria-label="Remove ${esc(c)}">${ic('x')}</button></span>`).join('') : '<span class="muted small">No custom categories yet.</span>'}</div>
+   <form class="row" id="catF" style="margin-top:12px"><input type="text" id="catI" placeholder="e.g. Accounting" maxlength="60" style="flex:1 1 200px" aria-label="New category name"><button class="btn soft">${ic('plus')}Add</button></form></section>
+  <section class="card pad"><h2>${ic('db')}Backup & restore</h2><p>Export everything — decks, cards, progress and quiz history — as a JSON file, and import it later or on another browser.</p>
+   <div class="row"><button class="btn" id="exp">${ic('download')}Export backup</button><button class="btn ghost" id="cpy">${ic('copy')}Copy backup</button><label class="btn soft" style="cursor:pointer">${ic('upload')}Import backup<input type="file" accept=".json,application/json" id="imp" class="sr"></label></div>
+   <div class="notice" style="margin-top:14px">${ic('alert')}<div>Your data lives only in this browser. Clearing site data, using private browsing or switching browsers can erase it — export a backup regularly.</div></div>
+   <p class="small" style="margin-top:12px">Storage in use: <b>${esc(modeTxt)}</b> <span id="usage"></span></p></section>
+  <section class="card pad"><h2>${ic('lock')}Privacy</h2><ul class="priv" style="padding-left:18px;margin:8px 0 0">
+   <li>Your documents are read and processed <b>locally in your browser</b>. They are never uploaded to a server.</li>
+   <li>Flashcards are created with <b>rule-based text processing</b> (definition patterns, headings, lists and keyword frequency) — no AI service or API is used.</li>
+   <li>No account, login, tracking or payment. Decks and progress are stored in this browser only.</li>
+   <li>To read PDF, Word and PowerPoint files, RECALL downloads open-source reader libraries (PDF.js, Mammoth.js, JSZip) from a public CDN the first time they’re needed. Only the library is downloaded; your file never leaves your device.</li></ul></section>
+  <section class="card pad"><h2 style="color:var(--peachInk)">${ic('trash')}Reset</h2><p>Delete all decks, cards, progress, quiz history and focus statistics from this browser.</p><button class="btn danger" id="wipe">${ic('trash')}Delete all my data</button></section>
+  </div>`;
+  $$('[data-p]', el).forEach(i => i.onchange = () => { Prefs.set(i.dataset.p, i.checked); toast('Preference saved'); });
+  $$('[data-dc]', el).forEach(b => b.onclick = async () => { if (await confirmDlg('Remove category?', `“${esc(b.dataset.dc)}” will be removed from the list. Decks already using it keep their subject.`, 'Remove')) { Store.meta.categories = cats.filter(c => c !== b.dataset.dc); Store.saveMeta(); route(); } });
+  $('#catF', el).onsubmit = e => { e.preventDefault(); const v = $('#catI', el).value.trim(); if (!v) return; addCategory(v); toast(`Category “${v}” added`); route(); };
+  $('#exp', el).onclick = exportData;
+  $('#cpy', el).onclick = async () => { try { await navigator.clipboard.writeText(backupJSON()); toast('Backup copied — paste it into a .json file to keep it', 'copy'); } catch { toast('Copying was blocked by the browser', 'alert'); } };
+  $('#imp', el).onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importFile(f); };
+  $('#wipe', el).onclick = async () => { if (await confirmDlg('Delete all your data?', 'Every deck, card, quiz result and statistic in this browser will be permanently deleted. Consider exporting a backup first.', 'Delete everything')) { await Store.replaceAll([], {}); S.draft = null; S.study = null; S.quiz = null; toast('All data deleted', 'trash'); go('home'); } };
+  try { const e = await navigator.storage.estimate(); const u = $('#usage', el); if (u && e.usage != null) u.textContent = `· about ${fmtSize(e.usage)} used`; } catch { }
+};
+
+/* ---------- boot ---------- */
+(async () => {
+  $('#logoMark').innerHTML = LOGO; $('#logoMark2').innerHTML = LOGO;
+  $('#nav').innerHTML = NAV.map(([h, t, i]) => `<a href="#${h}">${ic(i)}<span>${t}</span></a>`).join('');
+  $('#bnav').innerHTML = BNAV.map(([h, t, i]) => `<a href="#${h}" class="${h === 'upload' ? 'mid' : ''}"><span class="ic">${ic(i)}</span><span>${t}</span></a>`).join('');
+  $$('[data-ic]').forEach(e => e.insertAdjacentHTML('afterbegin', ic(e.dataset.ic)));
+  $('#menuBtn').onclick = () => { $('#side').classList.add('open'); $('#scrim').classList.add('on'); };
+  $('#scrim').onclick = () => { $('#side').classList.remove('open'); $('#scrim').classList.remove('on'); };
+  await Store.init();
+  if (Store.mode === 'memory') setTimeout(() => toast('Browser storage is unavailable here — your work won’t be saved after you close this page.', 'alert'), 600);
+  window.addEventListener('hashchange', route);
+  route();
+  try { if (window.claude && window.claude.use) window.claude.use('downloads').then(x => DL = x).catch(() => { }); } catch { }
+})();
+
+}
+</script>
+</body>
+</html>
